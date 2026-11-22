@@ -84,6 +84,13 @@ Untuk turut menguji transaksi dan isolasi antar pengguna, siapkan **database Pos
 
 Alur utama: daftar atau masuk → tambah bahan pada tab Stok → lihat prioritas di Dashboard → catat penggunaan atau pembuangan → cari resep → lihat Riwayat & Statistik. Data stok yang dihapus diarsipkan agar riwayat pemakaiannya tetap tersimpan. Jumlah pada statistik menggunakan unit stok, bukan berat atau nilai emisi.
 
+## Implementasi Modul 10 (Minimum Viable Product)
+
+- **Layanan web tambahan:** **MyMemory** menerjemahkan nama bahan berbahasa Indonesia sebelum mencari resep di TheMealDB, sekaligus menerjemahkan langkah resep ke bahasa Indonesia (`Services/TranslationService.cs`). **ntfy** mengirim pengingat kedaluwarsa ke HP (`Services/NotificationService.cs`, tombol *Kirim pengingat ke HP* di Dashboard).
+- **Konfigurasi sederhana:** pengaturan dibaca dari `appsettings.json` di samping `FoodSave.exe` (`Services/AppSettings.cs`). Contohnya ada di `appsettings.example.json`. Environment variable lama tetap berlaku.
+- **Pengemasan:** `dotnet publish FoodSave.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/FoodSave` menghasilkan satu `FoodSave.exe` yang tidak membutuhkan .NET terpasang.
+- **Panduan instalasi, konfigurasi basis data, dan penggunaan:** [docs/PANDUAN_PENGGUNAAN.md](docs/PANDUAN_PENGGUNAAN.md).
+
 ## Implementasi Modul 9
 
 Penerapan inheritance dan polymorphism pada fitur Pengingat Kedaluwarsa (`ExpiryReminder` dan `ExpiryReminderService.BuildReminders()`) serta penggunaan access modifier `public`, `private`, `protected`, dan `internal` dijelaskan di [docs/MODUL_9_WORKSHEET.md](docs/MODUL_9_WORKSHEET.md).

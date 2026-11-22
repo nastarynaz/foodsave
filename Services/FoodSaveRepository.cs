@@ -11,8 +11,8 @@ public sealed class FoodSaveRepository
 
     public FoodSaveRepository()
     {
-        _connectionString = Environment.GetEnvironmentVariable("FOODSAVE_CONNECTION_STRING")
-            ?? throw new InvalidOperationException("Atur FOODSAVE_CONNECTION_STRING sebelum menjalankan FoodSave.");
+        _connectionString = AppSettings.ConnectionString
+            ?? throw new InvalidOperationException("Koneksi database belum diatur. Salin appsettings.example.json menjadi appsettings.json, lalu isi ConnectionStrings:FoodSave (atau atur FOODSAVE_CONNECTION_STRING).");
     }
 
     private async Task<NpgsqlConnection> OpenAsync()

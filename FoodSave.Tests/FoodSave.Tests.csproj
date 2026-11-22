@@ -19,6 +19,10 @@
     <Compile Include="../Services/InventoryRules.cs" Link="InventoryRules.cs" />
     <Compile Include="../Services/PasswordService.cs" Link="PasswordService.cs" />
     <Compile Include="../Services/FoodSaveRepository.cs" Link="FoodSaveRepository.cs" />
+    <Compile Include="../Services/AppSettings.cs" Link="AppSettings.cs" />
+    <Compile Include="../Services/TranslationService.cs" Link="TranslationService.cs" />
+    <Compile Include="../Services/NotificationService.cs" Link="NotificationService.cs" />
+    <Compile Include="../Services/TheMealDBApiService.cs" Link="TheMealDBApiService.cs" />
     <None Include="../Database/schema.sql" Link="Database/schema.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

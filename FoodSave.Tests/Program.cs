@@ -61,6 +61,24 @@ var hash = PasswordService.Hash("password-rahasia");
 Check(!hash.Contains("password-rahasia") && PasswordService.Verify("password-rahasia", hash), "hash kata sandi");
 Check(!PasswordService.Verify("salah", hash), "tolak kata sandi salah");
 
+// Modul 10: layanan web MyMemory (terjemahan) dan ntfy (notifikasi)
+Check(TranslationService.ParseTranslatedText("{\"responseData\":{\"translatedText\":\"Egg.\"},\"responseStatus\":200}") == "Egg",
+    "M10: MyMemory - ambil translatedText");
+Check(TranslationService.ParseTranslatedText("{\"responseData\":{\"translatedText\":\"MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY\"},\"responseStatus\":429}") == null,
+    "M10: MyMemory - kuota habis dikenali");
+var longText = string.Join(" ", Enumerable.Repeat("Heat the oil in a large pan and fry the onion until soft.", 30));
+var chunks = TranslationService.SplitIntoChunks(longText, 450);
+Check(chunks.Count > 1 && chunks.All(c => System.Text.Encoding.UTF8.GetByteCount(c) <= 450),
+    "M10: MyMemory - teks panjang dipecah maksimal 450 byte");
+var m10Reminders = ExpiryReminderService.BuildReminders(new[] { Bahan("Susu", 1, -1), Bahan("Roti", 2, 2) }, today);
+var ntfyBody = NotificationService.BuildMessage(m10Reminders);
+Check(ntfyBody.Split('\n').Length == 2 && ntfyBody.Contains("[Kedaluwarsa]") && ntfyBody.Contains("Roti"),
+    "M10: ntfy - isi notifikasi satu baris per bahan");
+Check(NotificationService.BuildTitle(m10Reminders).All(c => c < 128), "M10: ntfy - judul notifikasi ASCII");
+Check(TheMealDBApiService.Singular("Shallots") == "shallot" && TheMealDBApiService.Singular("Eggs") == "egg"
+    && TheMealDBApiService.Singular("Tomatoes") == "tomato" && TheMealDBApiService.Singular("Rice") == "rice",
+    "M10: pencocokan bahan tunggal/jamak");
+
 var testConnection = Environment.GetEnvironmentVariable("FOODSAVE_TEST_CONNECTION_STRING");
 if (!string.IsNullOrWhiteSpace(testConnection))
 {
