@@ -284,68 +284,36 @@ public partial class MainWindow : Window
 
     private async void LoadRecipes_Click(object sender, RoutedEventArgs e)
     {
-        RecipeMessage.Text      = "Mencari resep…";
-        RecipesGrid.ItemsSource = null;
+        RecipeMessage.Text = "Mencari resep…";
+        RecipesList.ItemsSource = null;
         try
         {
             var recipes = await _recipes.FetchRecipesAsync(_foods);
-            RecipesGrid.ItemsSource = recipes;
+            RecipesList.ItemsSource = recipes;
             RecipeMessage.Text = recipes.Count == 0
-                ? "Belum ada resep yang cocok. Coba tambah bahan lain."
-                : $"{recipes.Count} resep ditemukan. Pilih resep untuk melihat bahan dan langkahnya.";
+                ? "Belum ada resep yang cocok dengan stokmu. Tambahkan bahan lain lalu coba lagi."
+                : $"{recipes.Count} resep ditemukan. Klik \"Lihat Resep\" untuk melihat bahan dan langkahnya.";
             if (_recipes.LastTranslations.Count > 0)
                 RecipeMessage.Text += "\nDiterjemahkan otomatis (MyMemory): " +
                     string.Join(", ", _recipes.LastTranslations.Select(t => $"{t.Key} → {t.Value}"));
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
-                                       or System.Text.Json.JsonException)
+        catch (Exception)
         {
             RecipeMessage.Text = "Gagal mengambil resep. Periksa koneksi internet dan coba lagi.";
         }
     }
 
-    private async void RecipesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void OpenRecipe_Click(object sender, RoutedEventArgs e)
     {
-        if (RecipesGrid.SelectedItem is not Recipe recipe) return;
+        if ((sender as FrameworkElement)?.DataContext is not Recipe recipe) return;
         _selectedRecipe = recipe;
-        TranslateButton.IsEnabled = true;
-        TranslateButton.Content   = "Terjemahkan langkah ke Bahasa Indonesia";
-        RecipeTitle.Text  = recipe.NamaResep;
-        MatchedText.Text  = "Ada di stok: " + (recipe.MatchedIngredients.Count == 0
-            ? "belum ada yang terdeteksi"
-            : string.Join(", ", recipe.MatchedIngredients));
-        MissingText.Text  = "Bahan tambahan: " + (recipe.MissingIngredients.Count == 0
-            ? "tidak ada yang terdeteksi"
-            : string.Join(", ", recipe.MissingIngredients));
-        InstructionsText.Text = recipe.Instructions;
-        RecipeImage.Source    = Uri.TryCreate(recipe.ImageURL, UriKind.Absolute, out var uri)
-            ? new BitmapImage(uri) : null;
         try
         {
             await _repository.RecordRecipeAccessAsync(_user.UserID, recipe);
             RecipeHistoryGrid.ItemsSource = await _repository.GetRecipeHistoryAsync(_user.UserID);
         }
         catch (Exception ex) { ShowError(ex); }
-    }
-
-    private async void TranslateInstructions_Click(object sender, RoutedEventArgs e)
-    {
-        if (_selectedRecipe is not { } recipe) return;
-        TranslateButton.IsEnabled = false;
-        TranslateButton.Content   = "Menerjemahkan…";
-        var translated = await _translator.ToIndonesianAsync(recipe.Instructions);
-        if (_selectedRecipe != recipe) return;
-        if (translated == null)
-        {
-            TranslateButton.IsEnabled = true;
-            TranslateButton.Content   = "Terjemahkan langkah ke Bahasa Indonesia";
-            MessageBox.Show(this,
-                "Gagal menerjemahkan. Periksa koneksi internet atau kuota harian MyMemory, lalu coba lagi.",
-                "FoodSave", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        InstructionsText.Text   = translated;
-        TranslateButton.Content = "Sudah diterjemahkan (MyMemory)";
+        new RecipeDetailWindow(recipe, _translator) { Owner = this }.ShowDialog();
     }
 
     // ══════════════════════════════════════════════════════════════
