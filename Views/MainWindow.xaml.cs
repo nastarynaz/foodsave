@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         _user       = user;
         ProfileName.Text  = user.Nama;
         ProfileEmail.Text = user.Email;
+        ProfileInitial.Text = string.IsNullOrWhiteSpace(user.Nama) ? "?" : user.Nama.Trim()[0].ToString().ToUpper();
         Loaded += async (_, _) =>
         {
             _ready = true;
@@ -98,11 +99,116 @@ public partial class MainWindow : Window
 
             // ── donut + legend ──
             DrawDonut(used, wasted, remaining);
+            FillHistory(usage, (int)used, (int)wasted, (int)remaining);
 
             // ── recipe history ──
             RecipeHistoryGrid.ItemsSource = await _repository.GetRecipeHistoryAsync(_user.UserID);
         }
         catch (Exception ex) { ShowError(ex); }
+    }
+
+    // ══════════════════════════════════════════════
+    //  RIWAYAT & STATISTIK
+    // ══════════════════════════════════════════════
+    private void FillHistory(List<UsageHistory> usage, int used, int wasted, int remaining)
+    {
+        var total = used + wasted;
+        UsedKpiText.Text = used.ToString();
+        WastedKpiText.Text = $"{wasted} unit";
+        UsedPctText.Text = total > 0 ? $"{Math.Round(used * 100.0 / total)}% dari semua catatan" : "Belum ada catatan";
+        WastedPctText.Text = total > 0 ? $"{Math.Round(wasted * 100.0 / total)}% dari semua catatan" : "Belum ada catatan";
+
+        var topWaste = usage.Where(h => h.StatusPenggunaan == "Dibuang")
+            .GroupBy(h => _foods.FirstOrDefault(f => f.FoodID == h.FoodID)?.Kategori ?? "Lainnya")
+            .Select(g => new { Kategori = g.Key, Jumlah = g.Sum(h => h.JumlahTerpakai) })
+            .OrderByDescending(g => g.Jumlah)
+            .FirstOrDefault();
+        WasteCategoryText.Text = topWaste?.Kategori ?? "-";
+        WasteCategorySub.Text = topWaste != null && wasted > 0
+            ? $"Penyumbang {Math.Round(topWaste.Jumlah * 100.0 / wasted)}% bahan terbuang"
+            : "Belum ada bahan terbuang";
+
+        UsageGrid.ItemsSource = usage.OrderByDescending(h => h.TanggalPenggunaan).Take(8).ToList();
+        ActivityEmptyText.Visibility = usage.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        ProfileStockText.Text = remaining.ToString();
+        ProfileUsedText.Text = used.ToString();
+        ProfileWastedText.Text = wasted.ToString();
+
+        DrawWeeklyChart(usage);
+    }
+
+    private void DrawWeeklyChart(List<UsageHistory> usage)
+    {
+        WeeklyChart.Children.Clear();
+        WeeklyChart.ColumnDefinitions.Clear();
+        var today = DateTime.Today;
+        var weeks = Enumerable.Range(0, 4).Select(i =>
+        {
+            var start = today.AddDays(-27 + 7 * i);
+            var end = start.AddDays(7);
+            var inWeek = usage.Where(h => h.TanggalPenggunaan.Date >= start && h.TanggalPenggunaan.Date < end).ToList();
+            return (Label: $"{start:dd MMM} – {end.AddDays(-1):dd MMM}",
+                    Used: inWeek.Where(h => h.StatusPenggunaan == "Digunakan").Sum(h => h.JumlahTerpakai),
+                    Wasted: inWeek.Where(h => h.StatusPenggunaan == "Dibuang").Sum(h => h.JumlahTerpakai));
+        }).ToList();
+
+        var max = Math.Max(1, weeks.Max(w => Math.Max(w.Used, w.Wasted)));
+        var green = (Brush)FindResource("Brush.Primary");
+        var red = (Brush)FindResource("Brush.ChartRed");
+        var muted = (Brush)FindResource("Brush.Muted");
+
+        for (var i = 0; i < weeks.Count; i++)
+        {
+            var w = weeks[i];
+            WeeklyChart.ColumnDefinitions.Add(new ColumnDefinition());
+            var column = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+            var bars = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Bottom
+            };
+            bars.Children.Add(MakeBar(w.Used, max, green));
+            bars.Children.Add(MakeBar(w.Wasted, max, red));
+            column.Children.Add(bars);
+            column.Children.Add(new TextBlock
+            {
+                Text = w.Label, FontSize = 11, Foreground = muted,
+                HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0)
+            });
+            Grid.SetColumn(column, i);
+            WeeklyChart.Children.Add(column);
+        }
+    }
+
+    private static FrameworkElement MakeBar(int value, int max, Brush fill)
+    {
+        const double area = 130;
+        var height = value == 0 ? 2 : Math.Max(4, value * area / max);
+        var bar = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(4, 0, 4, 0) };
+        bar.Children.Add(new TextBlock
+        {
+            Text = value.ToString(), FontSize = 11, Foreground = fill,
+            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 2)
+        });
+        bar.Children.Add(new Border { Width = 36, Height = height, Background = fill, CornerRadius = new CornerRadius(6, 6, 0, 0) });
+        return bar;
+    }
+
+    private void ShowUsageTab_Click(object sender, MouseButtonEventArgs e) => SetHistoryTab(false);
+    private void ShowRecipeTab_Click(object sender, MouseButtonEventArgs e) => SetHistoryTab(true);
+
+    private void SetHistoryTab(bool recipes)
+    {
+        UsagePanel.Visibility = recipes ? Visibility.Collapsed : Visibility.Visible;
+        RecipeHistoryPanel.Visibility = recipes ? Visibility.Visible : Visibility.Collapsed;
+        var primary = (Brush)FindResource("Brush.Primary");
+        var muted = (Brush)FindResource("Brush.Muted");
+        UsageTabBorder.BorderBrush = recipes ? Brushes.Transparent : primary;
+        RecipeTabBorder.BorderBrush = recipes ? primary : Brushes.Transparent;
+        UsageTabText.Foreground = recipes ? muted : primary;
+        RecipeTabText.Foreground = recipes ? primary : muted;
     }
 
     // ══════════════════════════════════════════════════════════════

@@ -768,50 +768,259 @@
             </TabItem>
 
         <!-- ══ TAB 3 — RIWAYAT & STATISTIK ══ -->
-        <TabItem Header="Riwayat &amp; Statistik" Style="{StaticResource NavTabItem}"
-                 Tag="{StaticResource Icon.Chart}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="32">
-                    <Grid Margin="0,0,0,24">
-                        <StackPanel>
-                            <TextBlock Text="Riwayat &amp; Statistik" Style="{StaticResource Text.PageTitle}"/>
-                            <TextBlock Text="Pantau pola konsumsi dan penggunaan bahanmu"
-                                       Style="{StaticResource Text.Body}"
-                                       Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0"/>
-                        </StackPanel>
-                    </Grid>
-                    <TextBlock Text="Penggunaan Bahan" Style="{StaticResource Text.SectionTitle}" Margin="0,0,0,8"/>
-                    <TextBlock x:Name="StatisticsText" Style="{StaticResource Text.Body}"
-                               Foreground="{StaticResource Brush.Muted}" Margin="0,0,0,16"/>
-                    <DataGrid x:Name="UsageGrid" Height="245">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="TANGGAL"  Binding="{Binding TanggalPenggunaan, StringFormat=dd MMM yyyy HH:mm}" Width="170"/>
-                            <DataGridTextColumn Header="BAHAN"    Binding="{Binding NamaMakanan}"  Width="*"/>
-                            <DataGridTextColumn Header="JUMLAH"   Binding="{Binding JumlahTerpakai}" Width="90"/>
-                            <DataGridTextColumn Header="STATUS"   Binding="{Binding StatusPenggunaan}" Width="130"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                    <TextBlock Text="Resep yang Dibuka" Style="{StaticResource Text.SectionTitle}" Margin="0,24,0,8"/>
-                    <DataGrid x:Name="RecipeHistoryGrid" Height="180">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="TANGGAL" Binding="{Binding TanggalAkses, StringFormat=dd MMM yyyy HH:mm}" Width="170"/>
-                            <DataGridTextColumn Header="RESEP"   Binding="{Binding NamaResep}" Width="*"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </StackPanel>
-            </ScrollViewer>
-        </TabItem>
+            <TabItem Header="Riwayat &amp; Statistik" Style="{StaticResource NavTabItem}"
+                     Tag="{StaticResource Icon.Chart}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="32">
+                        <TextBlock Text="Riwayat &amp; Statistik" Style="{StaticResource Text.PageTitle}"/>
+                        <TextBlock Text="Pantau bahan yang digunakan dan dibuang." Style="{StaticResource Text.Body}"
+                                   Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,16"/>
+                        <TextBlock x:Name="StatisticsText" Visibility="Collapsed"/>
 
-        <!-- ══ TAB 4 — PROFIL ══ -->
-        <TabItem Header="Profil" Style="{StaticResource NavTabItem}"
-                 Tag="{StaticResource Icon.User}">
-            <StackPanel Margin="32">
-                <TextBlock Text="Profil" Style="{StaticResource Text.PageTitle}" Margin="0,0,0,20"/>
-                <TextBlock x:Name="ProfileName"  Style="{StaticResource Text.SectionTitle}"/>
-                <TextBlock x:Name="ProfileEmail" Style="{StaticResource Text.Body}"
-                           Foreground="{StaticResource Brush.Muted}" Margin="0,8,0,0"/>
-            </StackPanel>
-        </TabItem>
+                        <!-- Sub tabs -->
+                        <Border BorderBrush="{StaticResource Brush.BorderSlate}" BorderThickness="0,0,0,1" Margin="0,0,0,20">
+                            <StackPanel Orientation="Horizontal">
+                                <Border x:Name="UsageTabBorder" BorderBrush="{StaticResource Brush.Primary}" BorderThickness="0,0,0,2"
+                                        Padding="4,10" Margin="0,0,24,-1" Background="Transparent" Cursor="Hand"
+                                        MouseLeftButtonUp="ShowUsageTab_Click">
+                                    <TextBlock x:Name="UsageTabText" Text="Penggunaan Bahan" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{StaticResource Brush.Primary}"/>
+                                </Border>
+                                <Border x:Name="RecipeTabBorder" BorderBrush="Transparent" BorderThickness="0,0,0,2"
+                                        Padding="4,10" Margin="0,0,0,-1" Background="Transparent" Cursor="Hand"
+                                        MouseLeftButtonUp="ShowRecipeTab_Click">
+                                    <TextBlock x:Name="RecipeTabText" Text="Resep yang Dibuka" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{StaticResource Brush.Muted}"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ===== Penggunaan Bahan ===== -->
+                        <StackPanel x:Name="UsagePanel">
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <!-- KPI: digunakan -->
+                                <Border Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+                                    <DockPanel>
+                                        <Rectangle DockPanel.Dock="Left" Width="4" Fill="{StaticResource Brush.Green}"/>
+                                        <StackPanel Margin="18,16">
+                                            <TextBlock Text="BAHAN DIGUNAKAN" Style="{StaticResource Text.Overline}"/>
+                                            <TextBlock Margin="0,6,0,0">
+                                                <Run x:Name="UsedKpiText" Text="0" FontSize="30" FontWeight="Bold" Foreground="{StaticResource Brush.Ink}"/>
+                                                <Run Text=" unit" FontSize="14" Foreground="{StaticResource Brush.Muted}"/>
+                                            </TextBlock>
+                                            <TextBlock x:Name="UsedPctText" FontSize="12" Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <!-- KPI: dibuang -->
+                                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+                                    <DockPanel>
+                                        <Rectangle DockPanel.Dock="Left" Width="4" Fill="{StaticResource Brush.Amber}"/>
+                                        <StackPanel Margin="18,16">
+                                            <TextBlock Text="BAHAN DIBUANG" Style="{StaticResource Text.Overline}"/>
+                                            <TextBlock x:Name="WastedKpiText" Text="0 unit" FontSize="30" FontWeight="Bold"
+                                                       Foreground="{StaticResource Brush.Ink}" Margin="0,6,0,0"/>
+                                            <TextBlock x:Name="WastedPctText" FontSize="12" Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <!-- KPI: kategori terbuang -->
+                                <Border Grid.Column="4" Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+                                    <DockPanel>
+                                        <Rectangle DockPanel.Dock="Left" Width="4" Fill="{StaticResource Brush.Red}"/>
+                                        <StackPanel Margin="18,16">
+                                            <TextBlock Text="KATEGORI TERBUANG" Style="{StaticResource Text.Overline}"/>
+                                            <TextBlock x:Name="WasteCategoryText" Text="-" FontSize="24" FontWeight="Bold"
+                                                       Foreground="{StaticResource Brush.Ink}" Margin="0,8,0,0"/>
+                                            <TextBlock x:Name="WasteCategorySub" FontSize="12" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Weekly chart -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Digunakan vs Dibuang" Style="{StaticResource Text.SectionTitle}"/>
+                                            <TextBlock Text="Jumlah unit per minggu, 4 minggu terakhir" FontSize="12"
+                                                       Foreground="{StaticResource Brush.Muted}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                            <Ellipse Width="10" Height="10" Fill="{StaticResource Brush.Primary}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Digunakan" FontSize="12" Foreground="{StaticResource Brush.Secondary}" Margin="0,0,16,0"/>
+                                            <Ellipse Width="10" Height="10" Fill="{StaticResource Brush.ChartRed}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Dibuang" FontSize="12" Foreground="{StaticResource Brush.Secondary}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid x:Name="WeeklyChart" Height="190" Margin="0,16,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Activity list -->
+                            <Border Style="{StaticResource Card}" Padding="0">
+                                <StackPanel>
+                                    <TextBlock Text="Aktivitas Terakhir" Style="{StaticResource Text.SectionTitle}" Margin="20,18,20,12"/>
+                                    <TextBlock x:Name="ActivityEmptyText" Text="Belum ada bahan yang digunakan atau dibuang."
+                                               FontSize="13" Foreground="{StaticResource Brush.Muted}" Margin="20,0,20,18"/>
+                                    <ItemsControl x:Name="UsageGrid">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{StaticResource Brush.BorderSlate}" BorderThickness="0,1,0,0" Padding="20,12">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border x:Name="Tile" Width="36" Height="36" CornerRadius="10"
+                                                                Background="{StaticResource Brush.GreenSoft}" Margin="0,0,12,0">
+                                                            <Path x:Name="TileIcon" Data="{StaticResource Icon.CheckCircle}"
+                                                                  Fill="{StaticResource Brush.Green}" Width="16" Height="16" Stretch="Uniform"/>
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink}">
+                                                                <Run Text="{Binding NamaMakanan, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding JumlahTerpakai, Mode=OneWay}"/><Run Text=" unit"/>
+                                                            </TextBlock>
+                                                            <TextBlock Text="{Binding TanggalPenggunaan, StringFormat='dd MMM yyyy, HH:mm'}"
+                                                                       FontSize="12" Foreground="{StaticResource Brush.Muted}" Margin="0,2,0,0"/>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                            <TextBlock x:Name="AmountText" HorizontalAlignment="Right" FontSize="14" FontWeight="Bold"
+                                                                       Foreground="{StaticResource Brush.Green}">
+                                                                <Run Text="{Binding JumlahTerpakai, Mode=OneWay}"/><Run Text=" unit"/>
+                                                            </TextBlock>
+                                                            <TextBlock Text="{Binding StatusPenggunaan}" HorizontalAlignment="Right"
+                                                                       FontSize="10" FontWeight="Bold" Foreground="{StaticResource Brush.Muted}"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding StatusPenggunaan}" Value="Dibuang">
+                                                        <Setter TargetName="Tile" Property="Background" Value="{StaticResource Brush.RedSoft}"/>
+                                                        <Setter TargetName="TileIcon" Property="Data" Value="{StaticResource Icon.Trash}"/>
+                                                        <Setter TargetName="TileIcon" Property="Fill" Value="{StaticResource Brush.Red}"/>
+                                                        <Setter TargetName="AmountText" Property="Foreground" Value="{StaticResource Brush.Red}"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ===== Resep yang Dibuka ===== -->
+                        <Border x:Name="RecipeHistoryPanel" Style="{StaticResource Card}" Padding="0" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="Resep yang Dibuka" Style="{StaticResource Text.SectionTitle}" Margin="20,18,20,12"/>
+                                <TextBlock Text="Belum ada resep yang dibuka. Buka resep di menu Rekomendasi Resep."
+                                           FontSize="13" Foreground="{StaticResource Brush.Muted}" Margin="20,0,20,18">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasItems, ElementName=RecipeHistoryGrid}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <ItemsControl x:Name="RecipeHistoryGrid">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{StaticResource Brush.BorderSlate}" BorderThickness="0,1,0,0" Padding="20,12">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource Brush.PrimarySurface}"
+                                                            Margin="0,0,12,0">
+                                                        <Path Data="{StaticResource Icon.Utensils}" Fill="{StaticResource Brush.Primary}"
+                                                              Width="16" Height="16" Stretch="Uniform"/>
+                                                    </Border>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding NamaResep}" FontSize="14" FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource Brush.Ink}"/>
+                                                        <TextBlock Text="{Binding TanggalAkses, StringFormat='dd MMM yyyy, HH:mm'}"
+                                                                   FontSize="12" Foreground="{StaticResource Brush.Muted}" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- == TAB 4 — PROFIL == -->
+            <TabItem Header="Profil" Style="{StaticResource NavTabItem}"
+                     Tag="{StaticResource Icon.User}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="32">
+                        <TextBlock Text="Profil" Style="{StaticResource Text.PageTitle}"/>
+                        <TextBlock Text="Informasi akun FoodSave-mu." Style="{StaticResource Text.Body}"
+                                   Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,20"/>
+                        <Border Style="{StaticResource Card}" Padding="24" Width="560" HorizontalAlignment="Left">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="64" Height="64" CornerRadius="32" Background="{StaticResource Brush.PrimarySurface}">
+                                        <TextBlock x:Name="ProfileInitial" FontSize="26" FontWeight="Bold"
+                                                   Foreground="{StaticResource Brush.Primary}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="ProfileName" Style="{StaticResource Text.SectionTitle}"/>
+                                        <TextBlock x:Name="ProfileEmail" Style="{StaticResource Text.Body}"
+                                                   Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Border BorderBrush="{StaticResource Brush.BorderSlate}" BorderThickness="0,1,0,0" Margin="0,20,0,16"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="STOK TERSISA" Style="{StaticResource Text.Overline}"/>
+                                        <TextBlock FontSize="22" FontWeight="Bold" Foreground="{StaticResource Brush.Ink}" Margin="0,4,0,0">
+                                            <Run x:Name="ProfileStockText" Text="0"/><Run Text=" unit" FontSize="13" FontWeight="Normal"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="DIGUNAKAN" Style="{StaticResource Text.Overline}"/>
+                                        <TextBlock FontSize="22" FontWeight="Bold" Foreground="{StaticResource Brush.Green}" Margin="0,4,0,0">
+                                            <Run x:Name="ProfileUsedText" Text="0"/><Run Text=" unit" FontSize="13" FontWeight="Normal"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="DIBUANG" Style="{StaticResource Text.Overline}"/>
+                                        <TextBlock FontSize="22" FontWeight="Bold" Foreground="{StaticResource Brush.Red}" Margin="0,4,0,0">
+                                            <Run x:Name="ProfileWastedText" Text="0"/><Run Text=" unit" FontSize="13" FontWeight="Normal"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Grid>
+                                <Button Content="Keluar" Style="{StaticResource Button.Outline}" Click="Logout_Click"
+                                        HorizontalAlignment="Left" Margin="0,24,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
 
     </TabControl>
 </Window>
