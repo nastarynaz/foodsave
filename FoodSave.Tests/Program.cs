@@ -79,6 +79,24 @@ Check(TheMealDBApiService.Singular("Shallots") == "shallot" && TheMealDBApiServi
     && TheMealDBApiService.Singular("Tomatoes") == "tomato" && TheMealDBApiService.Singular("Rice") == "rice",
     "M10: pencocokan bahan tunggal/jamak");
 
+// Lanjutan Modul 10: pengingat otomatis terjadwal (ntfy scheduled delivery)
+var nowAuto = new DateTimeOffset(new DateTime(2026, 11, 30, 9, 0, 0, DateTimeKind.Local));
+FoodItem BahanAuto(int id, int stock, DateTime expiry) => new()
+{
+    FoodID = id, NamaMakanan = "Uji" + id, Kategori = "Uji", Jumlah = stock,
+    TanggalPembelian = expiry.AddDays(-5), TanggalKedaluwarsa = expiry
+};
+var rencana = ScheduledReminderService.Plan(new[]
+{
+    BahanAuto(1, 2, new DateTime(2026, 12, 3)),  // H-2 = 1 Des 08.00 -> masuk jendela 3 hari -> dijadwalkan
+    BahanAuto(2, 2, new DateTime(2026, 12, 20)), // H-2 = 18 Des -> lebih dari 3 hari -> menunggu
+    BahanAuto(3, 0, new DateTime(2026, 12, 3)),  // stok habis -> tidak dijadwalkan
+    BahanAuto(4, 1, new DateTime(2026, 12, 1)),  // H-2 = 29 Nov -> sudah lewat -> tidak dijadwalkan
+}, userId: 7, now: nowAuto, daysBefore: 2, hour: 8);
+Check(rencana.Count == 1 && rencana[0].Food.FoodID == 1, "Auto: hanya bahan dalam jendela 3 hari yang dijadwalkan");
+Check(rencana[0].SequenceId == "foodsave-u7-f1", "Auto: ID urutan unik per pengguna dan bahan");
+Check(rencana[0].RemindAt.LocalDateTime == new DateTime(2026, 12, 1, 8, 0, 0), "Auto: waktu kirim = H-2 pukul 08.00");
+
 var testConnection = Environment.GetEnvironmentVariable("FOODSAVE_TEST_CONNECTION_STRING");
 if (!string.IsNullOrWhiteSpace(testConnection))
 {
