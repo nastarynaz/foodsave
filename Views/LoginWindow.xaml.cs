@@ -29,11 +29,15 @@ public partial class LoginWindow : Window
     private void Switch_Click(object sender, RoutedEventArgs e)
     {
         _register = !_register;
-        NamePanel.Visibility = _register ? Visibility.Visible : Visibility.Collapsed;
-        ModeTitle.Text = _register ? "Buat akun" : "Masuk ke akun";
-        SubmitButton.Content = _register ? "Daftar" : "Masuk";
-        SwitchButton.Content = _register ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar";
-        ErrorText.Text = "";
+        NamePanel.Visibility  = _register ? Visibility.Visible : Visibility.Collapsed;
+        ModeTitle.Text        = _register ? "Buat akun" : "Masuk ke akun";
+        ModeSubtitle.Text     = _register
+            ? "Daftar untuk mulai mencatat stok bahan makananmu."
+            : "Masuk untuk melanjutkan mengelola stok bahanmu.";
+        SubmitButton.Content  = _register ? "Daftar" : "Masuk";
+        SwitchButton.Content  = _register ? "Masuk" : "Daftar";
+        SwitchPrompt.Text     = _register ? "Sudah punya akun?" : "Belum punya akun?";
+        ErrorText.Text        = "";
     }
 
     private async void Submit_Click(object sender, RoutedEventArgs e)

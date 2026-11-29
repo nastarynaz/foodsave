@@ -1,0 +1,74 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ═══════════════════════════════════════════════════════════
+         TEXT STYLES  (FontFamily falls back to Calibri if Inter absent)
+         All styles target TextBlock and are BasedOn a shared base.
+    ═══════════════════════════════════════════════════════════ -->
+
+    <!-- Base: shared font family and default ink color -->
+    <Style x:Key="Text.Base" TargetType="TextBlock">
+        <Setter Property="FontFamily"    Value="Calibri"/>
+        <Setter Property="Foreground"    Value="{StaticResource Brush.Ink}"/>
+        <Setter Property="TextWrapping"  Value="NoWrap"/>
+    </Style>
+
+    <!-- PageTitle  – 24 Bold -->
+    <Style x:Key="Text.PageTitle" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontSize"      Value="24"/>
+        <Setter Property="FontWeight"    Value="Bold"/>
+    </Style>
+
+    <!-- SectionTitle – 18 Bold -->
+    <Style x:Key="Text.SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontSize"      Value="18"/>
+        <Setter Property="FontWeight"    Value="Bold"/>
+    </Style>
+
+    <!-- CardTitle – 16 Bold -->
+    <Style x:Key="Text.CardTitle" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontSize"      Value="16"/>
+        <Setter Property="FontWeight"    Value="Bold"/>
+    </Style>
+
+    <!-- Body – 14 Regular -->
+    <Style x:Key="Text.Body" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontSize"      Value="14"/>
+        <Setter Property="FontWeight"    Value="Normal"/>
+    </Style>
+
+    <!-- Label – 14 SemiBold -->
+    <Style x:Key="Text.Label" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontSize"      Value="14"/>
+        <Setter Property="FontWeight"    Value="SemiBold"/>
+    </Style>
+
+    <!-- Caption – 12 Regular -->
+    <Style x:Key="Text.Caption" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontSize"      Value="12"/>
+        <Setter Property="FontWeight"    Value="Normal"/>
+        <Setter Property="Foreground"    Value="{StaticResource Brush.Muted}"/>
+    </Style>
+
+    <!-- CaptionBold – 12 Bold -->
+    <Style x:Key="Text.CaptionBold" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontSize"      Value="12"/>
+        <Setter Property="FontWeight"    Value="Bold"/>
+    </Style>
+
+    <!-- Overline – 10 Bold uppercase
+         WPF TextBlock has no CharacterSpacing; callers set Text to UPPERCASE and can
+         apply a ScaleTransform if extra letter-spacing is needed. -->
+    <Style x:Key="Text.Overline" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontSize"   Value="10"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource Brush.Muted}"/>
+    </Style>
+
+    <!-- StatValue – 30 Bold -->
+    <Style x:Key="Text.StatValue" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontSize"      Value="30"/>
+        <Setter Property="FontWeight"    Value="Bold"/>
+    </Style>
+
+</ResourceDictionary>
