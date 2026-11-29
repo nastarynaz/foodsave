@@ -10,7 +10,11 @@ namespace FoodSave.Views;
 public partial class MainWindow : Window
 {
     private readonly FoodSaveRepository _repository;
-    private readonly TheMealDBApiService _recipes = new();
+    private readonly TranslationService _translator = new();
+    private readonly NotificationService _notifier = new();
+    private readonly TheMealDBApiService _recipes;
+    private List<ExpiryReminder> _priority = new();
+    private Recipe? _selectedRecipe;
     private readonly User _user;
     private List<FoodItem> _foods = new();
     private bool _ready;
@@ -18,6 +22,7 @@ public partial class MainWindow : Window
     public MainWindow(FoodSaveRepository repository, User user)
     {
         InitializeComponent();
+        _recipes = new TheMealDBApiService(_translator);
         _repository = repository;
         _user = user;
         GreetingText.Text = "Halo, " + user.Nama;
@@ -40,6 +45,7 @@ public partial class MainWindow : Window
             ExpiringCountText.Text = active.Count(f => f.Status is "Hari ini" or "Segera kedaluwarsa").ToString();
             ExpiredCountText.Text = active.Count(f => f.Status == "Kedaluwarsa").ToString();
             var priority = ExpiryReminderService.BuildReminders(active, DateTime.Today);
+            _priority = priority;
             PriorityGrid.ItemsSource = priority;
             PriorityEmptyText.Visibility = priority.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             RebuildCategories();
@@ -126,8 +132,11 @@ public partial class MainWindow : Window
             var recipes = await _recipes.FetchRecipesAsync(_foods);
             RecipesGrid.ItemsSource = recipes;
             RecipeMessage.Text = recipes.Count == 0
-                ? "Belum ada resep yang cocok. Coba tambah bahan atau gunakan nama bahan dalam bahasa Inggris."
+                ? "Belum ada resep yang cocok. Coba tambah bahan lain."
                 : $"{recipes.Count} resep ditemukan. Pilih resep untuk melihat bahan dan langkahnya.";
+            if (_recipes.LastTranslations.Count > 0)
+                RecipeMessage.Text += "\nDiterjemahkan otomatis (MyMemory): " +
+                    string.Join(", ", _recipes.LastTranslations.Select(t => $"{t.Key} → {t.Value}"));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
@@ -138,6 +147,9 @@ public partial class MainWindow : Window
     private async void RecipesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (RecipesGrid.SelectedItem is not Recipe recipe) return;
+        _selectedRecipe = recipe;
+        TranslateButton.IsEnabled = true;
+        TranslateButton.Content = "Terjemahkan langkah ke Bahasa Indonesia";
         RecipeTitle.Text = recipe.NamaResep;
         MatchedText.Text = "Ada di stok: " + (recipe.MatchedIngredients.Count == 0 ? "belum ada yang terdeteksi" : string.Join(", ", recipe.MatchedIngredients));
         MissingText.Text = "Bahan tambahan: " + (recipe.MissingIngredients.Count == 0 ? "tidak ada yang terdeteksi" : string.Join(", ", recipe.MissingIngredients));
@@ -145,6 +157,49 @@ public partial class MainWindow : Window
         RecipeImage.Source = Uri.TryCreate(recipe.ImageURL, UriKind.Absolute, out var uri) ? new BitmapImage(uri) : null;
         try { await _repository.RecordRecipeAccessAsync(_user.UserID, recipe); RecipeHistoryGrid.ItemsSource = await _repository.GetRecipeHistoryAsync(_user.UserID); }
         catch (Exception ex) { ShowError(ex); }
+    }
+
+    private async void TranslateInstructions_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedRecipe is not { } recipe) return;
+        TranslateButton.IsEnabled = false;
+        TranslateButton.Content = "Menerjemahkan…";
+        var translated = await _translator.ToIndonesianAsync(recipe.Instructions);
+        if (_selectedRecipe != recipe) return;
+        if (translated == null)
+        {
+            TranslateButton.IsEnabled = true;
+            TranslateButton.Content = "Terjemahkan langkah ke Bahasa Indonesia";
+            MessageBox.Show(this, "Gagal menerjemahkan. Periksa koneksi internet atau kuota harian MyMemory, lalu coba lagi.", "FoodSave", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        InstructionsText.Text = translated;
+        TranslateButton.Content = "Sudah diterjemahkan (MyMemory)";
+    }
+
+    private async void SendReminders_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_notifier.IsConfigured)
+        {
+            MessageBox.Show(this, "Topik ntfy belum diatur. Isi bagian \"Ntfy\" → \"Topic\" di appsettings.json, lalu buka ulang FoodSave.", "FoodSave", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (_priority.Count == 0)
+        {
+            MessageBox.Show(this, "Tidak ada bahan yang perlu diingatkan saat ini.", "FoodSave", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        SendReminderButton.IsEnabled = false;
+        try
+        {
+            var sent = await _notifier.SendRemindersAsync(_priority);
+            MessageBox.Show(this, $"Pengingat {sent} bahan terkirim ke topik ntfy \"{_notifier.Topic}\".", "FoodSave", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            MessageBox.Show(this, "Gagal mengirim notifikasi. Periksa koneksi internet dan coba lagi.", "FoodSave", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { SendReminderButton.IsEnabled = true; }
     }
 
     private async void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)

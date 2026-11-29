@@ -22,6 +22,7 @@
           <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
             <Button Content="+ Tambah bahan" Click="AddFood_Click"/>
             <Button Content="Cari resep" Click="GoRecipes_Click"/>
+            <Button x:Name="SendReminderButton" Content="Kirim pengingat ke HP" Click="SendReminders_Click" Background="#B7791F" ToolTip="Kirim daftar prioritas ke aplikasi ntfy di HP"/>
           </StackPanel>
           <TextBlock Text="Prioritas digunakan" FontSize="19" FontWeight="SemiBold" Margin="0,8,0,8"/>
           <TextBlock x:Name="PriorityEmptyText" Text="Belum ada bahan yang perlu diprioritaskan." Margin="0,0,0,8"/>
@@ -80,7 +81,7 @@
         <DockPanel Margin="18">
           <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Ide masak dari stokmu" FontSize="23" FontWeight="SemiBold"/>
-            <TextBlock Text="Resep berasal dari TheMealDB. Bahan tambahan mungkin tetap diperlukan." Margin="0,6,0,12"/>
+            <TextBlock Text="Resep berasal dari TheMealDB. Nama bahan berbahasa Indonesia diterjemahkan otomatis oleh MyMemory. Bahan tambahan mungkin tetap diperlukan." Margin="0,6,0,12" TextWrapping="Wrap"/>
             <Button Content="Cari rekomendasi" Width="170" HorizontalAlignment="Left" Click="LoadRecipes_Click"/>
             <TextBlock x:Name="RecipeMessage" Margin="0,10" TextWrapping="Wrap"/>
           </StackPanel>
@@ -94,6 +95,7 @@
               <Image x:Name="RecipeImage" Height="180" Stretch="UniformToFill" HorizontalAlignment="Left"/>
               <TextBlock x:Name="MatchedText" TextWrapping="Wrap" Margin="0,12,0,6" Foreground="{StaticResource AccentBrush}"/>
               <TextBlock x:Name="MissingText" TextWrapping="Wrap" Margin="0,0,0,12"/>
+              <Button x:Name="TranslateButton" Content="Terjemahkan langkah ke Bahasa Indonesia" IsEnabled="False" HorizontalAlignment="Left" Margin="0,0,0,10" Click="TranslateInstructions_Click"/>
               <TextBlock x:Name="InstructionsText" TextWrapping="Wrap"/>
             </StackPanel></ScrollViewer>
           </Grid>

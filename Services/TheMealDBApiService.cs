@@ -7,8 +7,13 @@ namespace FoodSave.Services;
 public sealed class TheMealDBApiService
 {
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(15) };
-    private static string BaseUrl => "https://www.themealdb.com/api/json/v1/" +
-        (Environment.GetEnvironmentVariable("FOODSAVE_MEALDB_KEY") ?? "1") + "/";
+    private static string BaseUrl => "https://www.themealdb.com/api/json/v1/" + AppSettings.MealDbKey + "/";
+    private readonly TranslationService? _translator;
+
+    /// <summary>Nama bahan yang diterjemahkan otomatis oleh MyMemory pada pencarian terakhir (asli → Inggris).</summary>
+    public Dictionary<string, string> LastTranslations { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public TheMealDBApiService(TranslationService? translator = null) => _translator = translator;
     private static readonly Dictionary<string, string> IngredientNames = new(StringComparer.OrdinalIgnoreCase)
     {
         ["ayam"] = "chicken", ["dada ayam"] = "chicken breast", ["telur"] = "egg",
@@ -21,18 +26,20 @@ public sealed class TheMealDBApiService
 
     public async Task<List<Recipe>> FetchRecipesAsync(IEnumerable<FoodItem> foods)
     {
-        var available = foods.Where(f => f.Jumlah > 0).OrderBy(f => f.TanggalKedaluwarsa)
-            .Select(f => Normalize(f.NamaMakanan)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        LastTranslations.Clear();
+        var names = foods.Where(f => f.Jumlah > 0).OrderBy(f => f.TanggalKedaluwarsa)
+            .Select(f => f.NamaMakanan.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var available = new List<string>();
+        foreach (var name in names) available.Add(await ToIngredientAsync(name));
+        available = available.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (available.Count == 0) return new List<Recipe>();
         var ids = new HashSet<string>();
         foreach (var ingredient in available.Take(5))
         {
-            using var document = await GetAsync("filter.php?i=" + Uri.EscapeDataString(ingredient.Replace(' ', '_')));
-            if (document.RootElement.TryGetProperty("meals", out var meals) && meals.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var meal in meals.EnumerateArray().Take(8))
-                    if (meal.TryGetProperty("idMeal", out var id) && id.GetString() is { } value) ids.Add(value);
-            }
+            var found = await FindMealIdsAsync(ingredient);
+            // TheMealDB memakai nama bahan bentuk jamak (mis. "Shallots"), jadi coba juga bentuk jamaknya.
+            if (found.Count == 0 && !ingredient.EndsWith('s')) found = await FindMealIdsAsync(ingredient + "s");
+            foreach (var value in found.Take(8)) ids.Add(value);
         }
         var recipes = new List<Recipe>();
         foreach (var id in ids.Take(24))
@@ -56,8 +63,8 @@ public sealed class TheMealDBApiService
             var ingredient = Value(meal, "strIngredient" + n).Trim();
             if (ingredient.Length > 0) ingredients.Add(ingredient);
         }
-        var stock = available.Select(Normalize).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var matched = ingredients.Where(i => stock.Contains(Normalize(i))).ToList();
+        var stock = available.Select(a => Singular(Normalize(a))).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var matched = ingredients.Where(i => stock.Contains(Singular(Normalize(i)))).ToList();
         var missing = ingredients.Except(matched, StringComparer.OrdinalIgnoreCase).ToList();
         return new Recipe
         {
@@ -65,6 +72,40 @@ public sealed class TheMealDBApiService
             ImageURL = Value(meal, "strMealThumb"), Instructions = Value(meal, "strInstructions"),
             Ingredients = ingredients, MatchedIngredients = matched, MissingIngredients = missing
         };
+    }
+
+    /// <summary>
+    /// Nama bahan → nama Inggris untuk TheMealDB. Kamus lokal dipakai lebih dulu;
+    /// nama yang tidak ada di kamus diterjemahkan lewat MyMemory (Modul 10).
+    /// </summary>
+    private async Task<string> ToIngredientAsync(string name)
+    {
+        var key = name.Trim().ToLowerInvariant();
+        if (IngredientNames.TryGetValue(key, out var known) || _translator == null) return Normalize(key);
+        var translated = (await _translator.ToEnglishAsync(name)).Trim().ToLowerInvariant();
+        if (!string.Equals(translated, key, StringComparison.OrdinalIgnoreCase)) LastTranslations[name] = translated;
+        return translated;
+    }
+
+    private static async Task<List<string>> FindMealIdsAsync(string ingredient)
+    {
+        var result = new List<string>();
+        using var document = await GetAsync("filter.php?i=" + Uri.EscapeDataString(ingredient.Replace(' ', '_')));
+        if (document.RootElement.TryGetProperty("meals", out var meals) && meals.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var meal in meals.EnumerateArray())
+                if (meal.TryGetProperty("idMeal", out var id) && id.GetString() is { } value) result.Add(value);
+        }
+        return result;
+    }
+
+    /// <summary>Bentuk tunggal sederhana agar "egg" cocok dengan "Eggs" dan "shallot" dengan "Shallots".</summary>
+    public static string Singular(string value)
+    {
+        var v = value.Trim().ToLowerInvariant();
+        if (v.EndsWith("oes") || v.EndsWith("ches") || v.EndsWith("shes")) return v[..^2];
+        if (v.EndsWith('s') && !v.EndsWith("ss") && v.Length > 3) return v[..^1];
+        return v;
     }
 
     private static string Normalize(string value)

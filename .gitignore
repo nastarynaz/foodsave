@@ -6,3 +6,5 @@ obj/
 .env
 .env.*
 !.env.example
+appsettings.json
+publish/
