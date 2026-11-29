@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     private readonly FoodSaveRepository _repository;
     private readonly TranslationService _translator = new();
     private readonly NotificationService _notifier = new();
+    private readonly ScheduledReminderService _scheduler = new();
     private readonly TheMealDBApiService _recipes;
     private List<ExpiryReminder> _priority = new();
     private Recipe? _selectedRecipe;
@@ -76,6 +77,9 @@ public partial class MainWindow : Window
             _priority = priority;
             PriorityGrid.ItemsSource     = priority;
             PriorityEmptyText.Visibility = priority.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            // ── pengingat otomatis terjadwal (ntfy) — berjalan di latar belakang ──
+            _ = SyncScheduledRemindersAsync();
 
             // ── stock / filter tab ──
             RebuildCategories();
@@ -425,6 +429,22 @@ public partial class MainWindow : Window
     // ══════════════════════════════════════════════════════════════
     //  REMINDERS
     // ══════════════════════════════════════════════════════════════
+    /// <summary>
+    /// Menyamakan jadwal pengingat di server ntfy dengan stok terbaru.
+    /// Gagal (offline/ntfy error) tidak mengganggu UI; akan dicoba lagi saat data dimuat ulang.
+    /// </summary>
+    private async Task SyncScheduledRemindersAsync()
+    {
+        try
+        {
+            await _scheduler.SyncAsync(_user.UserID, _foods);
+        }
+        catch (Exception)
+        {
+            // Diabaikan dengan sengaja: pengingat otomatis bersifat "best effort".
+        }
+    }
+
     private async void SendReminders_Click(object sender, RoutedEventArgs e)
     {
         if (!_notifier.IsConfigured)
