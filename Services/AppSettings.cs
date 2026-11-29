@@ -31,6 +31,15 @@ public static class AppSettings
     /// <summary>Nama topik ntfy tujuan notifikasi. Kosong berarti fitur notifikasi nonaktif.</summary>
     public static string? NtfyTopic => Env("FOODSAVE_NTFY_TOPIC") ?? Read("Ntfy", "Topic");
 
+    /// <summary>Berapa hari sebelum kedaluwarsa pengingat otomatis dikirim (default 2 = H-2).</summary>
+    public static int NtfyRemindDaysBefore => ReadInt("FOODSAVE_NTFY_REMIND_DAYS", "RemindDaysBefore", 2, 0, 30);
+
+    /// <summary>Jam pengiriman pengingat otomatis, waktu lokal 0-23 (default 8 = pukul 08.00).</summary>
+    public static int NtfyRemindHour => ReadInt("FOODSAVE_NTFY_REMIND_HOUR", "RemindHour", 8, 0, 23);
+
+    private static int ReadInt(string envName, string key, int fallback, int min, int max) =>
+        int.TryParse(Env(envName) ?? Read("Ntfy", key), out var value) && value >= min && value <= max ? value : fallback;
+
     private static string? Env(string name)
     {
         var value = Environment.GetEnvironmentVariable(name);
