@@ -27,7 +27,7 @@ public sealed class TheMealDBApiService
     public async Task<List<Recipe>> FetchRecipesAsync(IEnumerable<FoodItem> foods)
     {
         LastTranslations.Clear();
-        var names = foods.Where(f => f.Jumlah > 0).OrderBy(f => f.TanggalKedaluwarsa)
+        var names = AvailableStock(foods, DateTime.Today)
             .Select(f => f.NamaMakanan.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var available = new List<string>();
         foreach (var name in names) available.Add(await ToIngredientAsync(name));
@@ -51,26 +51,40 @@ public sealed class TheMealDBApiService
             .ThenBy(r => r.MissingIngredients.Count).ThenBy(r => r.NamaResep).ToList();
     }
 
+    internal static FoodItem[] AvailableStock(IEnumerable<FoodItem> foods, DateTime today) =>
+        foods.Where(f => f.Jumlah > 0 && f.TanggalKedaluwarsa.Date >= today.Date)
+            .OrderBy(f => f.TanggalKedaluwarsa.Date)
+            .ThenBy(f => f.NamaMakanan, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(f => f.FoodID)
+            .ToArray();
+
     public async Task<Recipe?> FetchRecipeAsync(string id, IEnumerable<string> available)
     {
-        if (!id.All(char.IsDigit) || id.Length > 30) return null;
+        if (string.IsNullOrWhiteSpace(id) || !id.All(char.IsDigit) || id.Length > 30) return null;
         using var document = await GetAsync("lookup.php?i=" + Uri.EscapeDataString(id));
         if (!document.RootElement.TryGetProperty("meals", out var meals) || meals.ValueKind != JsonValueKind.Array || meals.GetArrayLength() == 0) return null;
-        var meal = meals[0];
-        var ingredients = new List<string>();
+        return ParseRecipe(meals[0], available);
+    }
+
+    internal static Recipe ParseRecipe(JsonElement meal, IEnumerable<string> available)
+    {
+        var stock = available.Select(a => Singular(Normalize(a))).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var details = new List<RecipeIngredient>();
         for (var n = 1; n <= 20; n++)
         {
             var ingredient = Value(meal, "strIngredient" + n).Trim();
-            if (ingredient.Length > 0) ingredients.Add(ingredient);
+            if (ingredient.Length == 0) continue;
+            details.Add(new RecipeIngredient(ingredient, Value(meal, "strMeasure" + n).Trim(),
+                stock.Contains(Singular(Normalize(ingredient)))));
         }
-        var stock = available.Select(a => Singular(Normalize(a))).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var matched = ingredients.Where(i => stock.Contains(Singular(Normalize(i)))).ToList();
-        var missing = ingredients.Except(matched, StringComparer.OrdinalIgnoreCase).ToList();
         return new Recipe
         {
             ApiID = Value(meal, "idMeal"), NamaResep = Value(meal, "strMeal"),
             ImageURL = Value(meal, "strMealThumb"), Instructions = Value(meal, "strInstructions"),
-            Ingredients = ingredients, MatchedIngredients = matched, MissingIngredients = missing
+            Ingredients = details.Select(i => i.Name).ToArray(),
+            MatchedIngredients = details.Where(i => i.InStock).Select(i => i.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            MissingIngredients = details.Where(i => !i.InStock).Select(i => i.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            IngredientDetails = details
         };
     }
 

@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FoodSave.AvaloniaApp.LoginWindow"
+        Title="FoodSave • Masuk" Width="470" Height="540" MinWidth="420" MinHeight="500"
+        WindowStartupLocation="CenterScreen" Background="#F6F7F2">
+  <Grid Margin="42">
+    <StackPanel VerticalAlignment="Center" Spacing="8">
+      <TextBlock Text="FoodSave" FontSize="34" FontWeight="Bold" Foreground="#19775A"/>
+      <TextBlock Text="Kelola bahan, kurangi makanan terbuang." FontSize="15" Foreground="#20352B" Margin="0,0,0,18"/>
+      <TextBlock x:Name="ModeTitle" Text="Masuk ke akun" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,8"/>
+      <StackPanel x:Name="NamePanel" IsVisible="False" Spacing="4">
+        <TextBlock Text="Nama"/>
+        <TextBox x:Name="NameBox" MaxLength="120" Watermark="Nama lengkap"/>
+      </StackPanel>
+      <TextBlock Text="Email"/>
+      <TextBox x:Name="EmailBox" MaxLength="254" Watermark="nama@email.com"/>
+      <TextBlock Text="Kata sandi"/>
+      <TextBox x:Name="PasswordBox" PasswordChar="●" Watermark="Minimal 8 karakter"/>
+      <TextBlock x:Name="ErrorText" Foreground="#B42318" TextWrapping="Wrap"/>
+      <Button x:Name="SubmitButton" Content="Masuk" Click="Submit_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#19775A" Foreground="White" Padding="12"/>
+      <Button x:Name="SwitchButton" Content="Belum punya akun? Daftar" Click="Switch_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="Transparent" Foreground="#19775A"/>
+      <Button Content="Tutup" Click="Close_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#E8EDE7" Foreground="#20352B" BorderBrush="#C4CEC5" BorderThickness="1" Padding="10"/>
+    </StackPanel>
+  </Grid>
+</Window>

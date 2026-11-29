@@ -1,0 +1,110 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FoodSave.AvaloniaApp.RecipePanel">
+  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="15" Margin="20">
+    <Border Background="#EDF4EE" BorderBrush="#D1E2D6" BorderThickness="1" CornerRadius="10" Padding="16">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Stok yang kamu punya" FontSize="20" FontWeight="Bold"/>
+            <TextBlock x:Name="StockSummary" Foreground="#42584B" TextWrapping="Wrap"/>
+          </StackPanel>
+          <Button x:Name="SearchRecipesButton" Grid.Column="1" Content="Cari rekomendasi"
+                  Click="FindRecipes_Click" IsEnabled="False" VerticalAlignment="Top"
+                  Background="#19775A" Foreground="White" Padding="14,9"/>
+        </Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="94">
+          <ItemsControl x:Name="StockItems">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Background="#FFFFFF" BorderBrush="#CCDCD0" BorderThickness="1"
+                        CornerRadius="6" Padding="9,6" Margin="0,0,8,5">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding NamaMakanan}" FontWeight="SemiBold" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Jumlah, StringFormat='{}{0} unit'}" Foreground="#42584B"/>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
+    </Border>
+
+    <StackPanel Grid.Row="1" Spacing="3">
+      <TextBlock Text="Rekomendasi Resep" FontSize="22" FontWeight="Bold"/>
+      <TextBlock x:Name="RecipeMessage" Text="Pilih Cari rekomendasi untuk melihat hasil dari TheMealDB."
+                 AutomationProperties.LiveSetting="Polite" Foreground="#42584B" TextWrapping="Wrap"/>
+    </StackPanel>
+
+    <Grid Grid.Row="2" ColumnDefinitions="2*,3*" ColumnSpacing="14">
+      <Border BorderBrush="#D2DED5" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Text="Hasil dari TheMealDB" FontWeight="SemiBold" Margin="12,10"/>
+          <ListBox Grid.Row="1" x:Name="RecipeResults" SelectionChanged="Recipe_SelectionChanged"
+                   Background="#FFFFFF" AutomationProperties.Name="Hasil rekomendasi resep">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="6,5">
+                  <StackPanel Spacing="5">
+                    <TextBlock Text="{Binding NamaResep}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding MatchText}" TextWrapping="Wrap" FontSize="12"/>
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="Detail" Click="OpenRecipe_Click" VerticalAlignment="Center"/>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </Border>
+
+      <Border Grid.Column="1" Background="#FAFCFA" BorderBrush="#D2DED5" BorderThickness="1" CornerRadius="8">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="16" Spacing="14">
+            <TextBlock x:Name="DetailHint" Text="Pilih satu resep untuk melihat takaran dan cara memasak." TextWrapping="Wrap"/>
+            <StackPanel x:Name="RecipeDetail" IsVisible="False" Spacing="14">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <StackPanel Spacing="5">
+                  <TextBlock x:Name="RecipeName" FontSize="24" FontWeight="Bold" TextWrapping="Wrap"/>
+                  <TextBlock Text="Sumber resep: TheMealDB" FontSize="12" Foreground="#42584B"/>
+                </StackPanel>
+                <Border x:Name="PhotoFrame" Grid.Column="1" Width="112" Height="84"
+                        IsVisible="False" ClipToBounds="True" CornerRadius="6">
+                  <Image x:Name="RecipePhoto" Stretch="UniformToFill" AutomationProperties.Name="Foto resep dari TheMealDB"/>
+                </Border>
+              </Grid>
+
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Ada di stok" FontWeight="Bold" Foreground="#17634C"/>
+                  <ItemsControl x:Name="MatchedIngredients">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,3"/></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="6">
+                  <TextBlock Text="Perlu ditambah" FontWeight="Bold"/>
+                  <ItemsControl x:Name="MissingIngredients">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,3"/></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Grid>
+              <StackPanel Spacing="6">
+                <TextBlock Text="Cara memasak" FontWeight="Bold" FontSize="17"/>
+                <TextBlock x:Name="RecipeInstructions" TextWrapping="Wrap" LineHeight="21"/>
+              </StackPanel>
+              <TextBlock x:Name="HistoryMessage" IsVisible="False" Foreground="#42584B"
+                         AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

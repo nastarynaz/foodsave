@@ -1,0 +1,27 @@
+<Window x:Class="FoodSave.Views.ProfileDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Ubah Profil" Width="460" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{StaticResource Brush.Surface}">
+    <StackPanel Margin="28" KeyboardNavigation.TabNavigation="Cycle">
+        <TextBlock x:Name="Heading" Text="Ubah Profil" Style="{StaticResource Text.SectionTitle}"/>
+        <TextBlock x:Name="DeleteNotice" Text="Stok dan riwayat akun ini akan terhapus permanen."
+                   TextWrapping="Wrap" Visibility="Collapsed" Margin="0,12,0,0"/>
+        <StackPanel x:Name="ProfileFields" Margin="0,12,0,0">
+            <Label Content="_Nama" Target="{Binding ElementName=NameInput}"/>
+            <TextBox x:Name="NameInput" MaxLength="120"/>
+            <Label Content="_Email" Target="{Binding ElementName=EmailInput}"/>
+            <TextBox x:Name="EmailInput" MaxLength="254"/>
+            <Label Content="Kata sandi _baru (opsional)" Target="{Binding ElementName=NewPasswordInput}"/>
+            <PasswordBox x:Name="NewPasswordInput"/>
+        </StackPanel>
+        <Label Content="Kata sandi _saat ini" Target="{Binding ElementName=CurrentPasswordInput}" Margin="0,10,0,0"/>
+        <PasswordBox x:Name="CurrentPasswordInput"/>
+        <TextBlock x:Name="ErrorText" Foreground="{StaticResource Brush.Red}" TextWrapping="Wrap"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Batal" Style="{StaticResource Button.Outline}" IsCancel="True" Margin="0,0,8,0"/>
+            <Button x:Name="ConfirmButton" Content="Simpan" Style="{StaticResource Button.Primary}" Click="Confirm_Click"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
