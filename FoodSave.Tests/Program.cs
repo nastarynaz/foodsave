@@ -2,6 +2,34 @@ using FoodSave.Models;
 using FoodSave.Services;
 using Npgsql;
 
+if (args.Contains("--check-connection"))
+{
+    var connectionString = AppSettings.ConnectionString;
+    try
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        Console.WriteLine("OK: koneksi PostgreSQL berhasil.");
+        await using var command = new NpgsqlCommand("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('users','food_items','usage_history','recipe_history') ORDER BY table_name", connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        var count = 0;
+        while (await reader.ReadAsync())
+        {
+            Console.WriteLine("Tabel: " + reader.GetString(0));
+            count++;
+        }
+        Console.WriteLine($"Tabel FoodSave tersedia: {count}/4. Pemeriksaan hanya membaca database.");
+        if (count != 4) Environment.ExitCode = 1;
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine("Gagal memeriksa koneksi: " + ex.GetType().Name);
+        if (ex is PostgresException pg) Console.WriteLine("SQLSTATE: " + pg.SqlState);
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 static void Check(bool condition, string name)
 {
     if (!condition) throw new Exception("Gagal: " + name);
@@ -78,6 +106,16 @@ Check(NotificationService.BuildTitle(m10Reminders).All(c => c < 128), "M10: ntfy
 Check(TheMealDBApiService.Singular("Shallots") == "shallot" && TheMealDBApiService.Singular("Eggs") == "egg"
     && TheMealDBApiService.Singular("Tomatoes") == "tomato" && TheMealDBApiService.Singular("Rice") == "rice",
     "M10: pencocokan bahan tunggal/jamak");
+var envFile = Path.GetTempFileName();
+try
+{
+    File.WriteAllText(envFile, "# konfigurasi uji\nOTHER_KEY=abaikan\nFOODSAVE_CONNECTION_STRING=\"Host=localhost;Password=a=b#c\"\n");
+    Check(EnvironmentFile.ReadValue(envFile, "FOODSAVE_CONNECTION_STRING") == "Host=localhost;Password=a=b#c", ".env mempertahankan tanda sama dengan dan hash dalam nilai");
+    Check(EnvironmentFile.ReadValue(envFile, "MISSING_KEY") == null, ".env tanpa key menghasilkan null");
+    File.WriteAllText(envFile, "FOODSAVE_CONNECTION_STRING=\"\"\n");
+    Check(EnvironmentFile.ReadValue(envFile, "FOODSAVE_CONNECTION_STRING") == null, ".env kosong belum dianggap konfigurasi siap");
+}
+finally { File.Delete(envFile); }
 
 var testConnection = Environment.GetEnvironmentVariable("FOODSAVE_TEST_CONNECTION_STRING");
 if (!string.IsNullOrWhiteSpace(testConnection))

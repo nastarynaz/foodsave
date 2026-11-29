@@ -12,7 +12,7 @@ public sealed class FoodSaveRepository
     public FoodSaveRepository()
     {
         _connectionString = AppSettings.ConnectionString
-            ?? throw new InvalidOperationException("Koneksi database belum diatur. Salin appsettings.example.json menjadi appsettings.json, lalu isi ConnectionStrings:FoodSave (atau atur FOODSAVE_CONNECTION_STRING).");
+            ?? throw new InvalidOperationException("Koneksi database belum diatur. Isi FOODSAVE_CONNECTION_STRING di .env atau ConnectionStrings:FoodSave di appsettings.json.");
     }
 
     private async Task<NpgsqlConnection> OpenAsync()

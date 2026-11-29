@@ -65,6 +65,8 @@ FoodSave menggunakan **TheMealDB API** sebagai layanan web pihak ketiga untuk me
 
 ## Menjalankan Aplikasi
 
+Konfigurasi Supabase dapat diisi di file `.env` pada folder utama `foodsave`. Untuk checkout baru, salin `.env.example` menjadi `.env`, kemudian isi connection string PostgreSQL dari konfigurasi Supabase. Jalankan perintah dari folder `foodsave` agar file terbaca. Environment variable `FOODSAVE_CONNECTION_STRING` yang sudah diatur tetap memiliki prioritas. File `.env` tidak ikut Git dan tidak disalin otomatis ke output build.
+
 Implementasi MVP tersedia sebagai proyek WPF di `FoodSave.csproj`. Siapkan **Windows**, **.NET 8 SDK**, dan **PostgreSQL**. Buat database kosong, lalu atur connection string melalui environment variable `FOODSAVE_CONNECTION_STRING`, misalnya:
 
 ```powershell
@@ -96,6 +98,8 @@ Alur utama: daftar atau masuk → tambah bahan pada tab Stok → lihat prioritas
 Penerapan inheritance dan polymorphism pada fitur Pengingat Kedaluwarsa (`ExpiryReminder` dan `ExpiryReminderService.BuildReminders()`) serta penggunaan access modifier `public`, `private`, `protected`, dan `internal` dijelaskan di [docs/MODUL_9_WORKSHEET.md](docs/MODUL_9_WORKSHEET.md).
 
 ## Implementasi Modul 8
+
+Untuk menjalankan SQL melalui Supabase SQL Editor atau pgAdmin, ikuti [panduan SQL Editor](docs/SQL_EDITOR.md). Gunakan `Database/schema.sql` untuk menyiapkan tabel, lalu `Database/modul8_sql_editor.sql` untuk demonstrasi stok dan riwayat dengan rollback data demo.
 
 Laporan audit, penerapan encapsulation pada `FoodSaveRepository.RecordUsageAsync()`, transaksi PostgreSQL, hasil pengujian, dan checklist screenshot tersedia di [docs/MODUL_8_IMPLEMENTATION.md](docs/MODUL_8_IMPLEMENTATION.md).
 
