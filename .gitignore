@@ -9,3 +9,5 @@ obj/
 appsettings.json
 publish/
 .kiro/
+artifacts/
+dist/

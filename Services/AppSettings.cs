@@ -33,7 +33,9 @@ public static class AppSettings
 
     private static string? Env(string name)
     {
-        var value = Environment.GetEnvironmentVariable(name);
+        var value = Environment.GetEnvironmentVariable(name)
+            ?? EnvironmentFile.ReadValue(Path.Combine(Environment.CurrentDirectory, ".env"), name)
+            ?? EnvironmentFile.ReadValue(Path.Combine(AppContext.BaseDirectory, ".env"), name);
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
@@ -41,7 +43,6 @@ public static class AppSettings
     {
         if (!_loaded)
         {
-            _loaded = true;
             try
             {
                 if (File.Exists(FilePath))
@@ -50,13 +51,15 @@ public static class AppSettings
                         new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
                     _root = document.RootElement.Clone();
                 }
+                _loaded = true;
             }
             catch (JsonException ex)
             {
-                throw new InvalidOperationException($"Format {FileName} tidak valid: {ex.Message}");
+                throw new InvalidOperationException($"Format {FileName} tidak valid. Periksa tanda kutip, koma, dan struktur JSON.", ex);
             }
         }
-        if (_root is not { } root || !root.TryGetProperty(section, out var node)
+        if (_root is not { ValueKind: JsonValueKind.Object } root || !root.TryGetProperty(section, out var node)
+            || node.ValueKind != JsonValueKind.Object
             || !node.TryGetProperty(key, out var value) || value.ValueKind != JsonValueKind.String) return null;
         var text = value.GetString();
         return string.IsNullOrWhiteSpace(text) ? null : text.Trim();

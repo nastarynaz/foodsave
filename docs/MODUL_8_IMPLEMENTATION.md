@@ -64,7 +64,7 @@ Host=<host-dari-konfigurasi>;Port=<port-dari-konfigurasi>;Database=<database>;Us
 
 Gunakan host, port, username, dan password database dari konfigurasi proyek Supabase yang sebenarnya. Bila diperlukan, tambahkan `Root Certificate=<path-sertifikat-CA>` sesuai penyedia. `VerifyFull` memverifikasi sertifikat dan nama host. `Require` mengenkripsi koneksi tetapi pada Npgsql 8 tidak memverifikasi identitas server. Tidak diperlukan anon key maupun service-role key untuk koneksi Npgsql.
 
-Tidak ada kredensial yang ditulis ke source code. File `.env` dan `.env.*` diabaikan Git; aplikasi tidak otomatis memuat `.env`. Isi environment variable pada terminal yang menjalankan aplikasi. Jangan menampilkan connection string pada screenshot.
+Tidak ada kredensial yang ditulis ke source code. File `.env` dan `.env.*` diabaikan Git, kecuali template `.env.example`. Aplikasi memprioritaskan environment variable, kemudian membaca `FOODSAVE_CONNECTION_STRING` dari `.env` pada direktori kerja atau direktori executable menggunakan `EnvironmentFile.ReadValue()`. Salin `.env.example` menjadi `.env` pada checkout baru dan isi nilainya; jalankan aplikasi dari folder `foodsave`. Pemuat sederhana ini mendukung `KEY=value`, kutip tunggal/ganda, baris kosong, dan komentar pada baris tersendiri, tanpa ekspansi variabel. File `.env` tidak disalin otomatis ke output build. Jangan menampilkan connection string pada screenshot.
 
 ## 6. Skema aktual dan operasi database
 
@@ -113,7 +113,7 @@ Lingkungan validasi: macOS ARM64, .NET SDK 8.0.427. Build awal gagal dengan CS01
 | Dua permintaan penggunaan 2 dengan stok awal 2 | Berhasil: tepat satu sukses, stok akhir 0, satu riwayat |
 | Isolasi akun, ID tidak ditemukan, pembuangan, pengarsipan | Seluruh pemeriksaan berhasil |
 | UI WPF pada Windows | Belum diuji; lingkungan saat ini macOS |
-| Koneksi Supabase/SSL remote | Belum diuji; konfigurasi pengguna belum tersedia |
+| Koneksi Supabase/SSL remote | Pada 30 November 2026, psql dengan verifikasi TLS membaca empat tabel Supabase. Uji SQL mencatat 2 unit, menurunkan stok 10 menjadi 8, serta menolak pemakaian berlebih. Baris uji di-rollback. Npgsql native macOS masih menolak sertifikat. |
 
 Tes tambahan memeriksa isolasi antar akun, ID bahan yang tidak ditemukan, pembuangan, bahan arsip, retensi riwayat, dan dua permintaan stok bersamaan. Tes menggunakan dua akun sementara dengan email unik; pembersihan dibatasi ke akun tersebut beserta datanya. Jalankan hanya pada database khusus pengujian. Tidak ada `DROP`, `TRUNCATE`, atau penghapusan data akun lain.
 
