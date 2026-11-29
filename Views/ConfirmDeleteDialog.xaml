@@ -1,0 +1,74 @@
+<Window x:Class="FoodSave.Views.ConfirmDeleteDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Hapus Bahan"
+        Width="440"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource Brush.Surface}"
+        FontFamily="Calibri">
+
+    <StackPanel Margin="32,32,32,24">
+
+        <!-- Red circle icon -->
+        <Border Background="{StaticResource Brush.RedSubtle}"
+                CornerRadius="999"
+                Width="56" Height="56"
+                HorizontalAlignment="Center"
+                Margin="0,0,0,20">
+            <Path Data="{StaticResource Icon.Trash}"
+                  Fill="{StaticResource Brush.Red}"
+                  Width="24" Height="24"
+                  Stretch="Uniform"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"/>
+        </Border>
+
+        <!-- Title -->
+        <TextBlock Text="Hapus bahan ini?"
+                   FontSize="18"
+                   FontWeight="Bold"
+                   Foreground="{StaticResource Brush.Ink}"
+                   FontFamily="Calibri"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,10"/>
+
+        <!-- Message -->
+        <TextBlock x:Name="MessageText"
+                   FontSize="14"
+                   Foreground="{StaticResource Brush.Muted}"
+                   FontFamily="Calibri"
+                   TextWrapping="Wrap"
+                   TextAlignment="Center"
+                   HorizontalAlignment="Center"
+                   MaxWidth="340"
+                   Margin="0,0,0,28"/>
+
+        <!-- Footer buttons -->
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Center">
+            <Button Content="Batal"
+                    Style="{StaticResource Button.Outline}"
+                    Padding="24,10"
+                    Margin="0,0,12,0"
+                    Click="Cancel_Click"/>
+            <Button Style="{StaticResource Button.Danger}"
+                    Padding="24,10"
+                    Click="Delete_Click">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource Icon.Trash}"
+                          Fill="White" Width="15" Height="15"
+                          Stretch="Uniform" Margin="0,0,6,0"
+                          VerticalAlignment="Center"/>
+                    <TextBlock Text="Hapus"
+                               Foreground="White" FontSize="14"
+                               FontWeight="SemiBold"
+                               FontFamily="Calibri"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+    </StackPanel>
+</Window>
