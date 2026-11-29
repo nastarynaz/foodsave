@@ -8,3 +8,4 @@ obj/
 !.env.example
 appsettings.json
 publish/
+.kiro/
