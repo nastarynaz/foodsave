@@ -18,8 +18,11 @@ public partial class MainWindow : Window
     private readonly TheMealDBApiService _recipes;
     private List<ExpiryReminder> _priority = new();
     private Recipe? _selectedRecipe;
-    private readonly User _user;
+    private User _user;
     private List<FoodItem> _foods = new();
+    private FoodItem[] _recipeStock = [];
+    private int _recipeStockVersion;
+    private bool _searchingRecipes;
     private bool _ready;
 
     // Sidebar elements live inside the TabControl ControlTemplate (separate XAML namescope).
@@ -32,9 +35,7 @@ public partial class MainWindow : Window
         _recipes    = new TheMealDBApiService(_translator);
         _repository = repository;
         _user       = user;
-        ProfileName.Text  = user.Nama;
-        ProfileEmail.Text = user.Email;
-        ProfileInitial.Text = string.IsNullOrWhiteSpace(user.Nama) ? "?" : user.Nama.Trim()[0].ToString().ToUpper();
+        UpdateProfileDisplay();
         Loaded += async (_, _) =>
         {
             _ready = true;
@@ -59,6 +60,7 @@ public partial class MainWindow : Window
         try
         {
             _foods = await _repository.GetFoodsAsync(_user.UserID);
+            UpdateRecipeStock();
             var active = _foods.Where(f => f.Jumlah > 0).ToList();
 
             // ── stock counts (dashboard stat cards) ──
@@ -83,8 +85,6 @@ public partial class MainWindow : Window
 
             // ── usage stats ──
             var usage   = await _repository.GetUsageAsync(_user.UserID);
-            UsageGrid.ItemsSource = usage;
-
             var used     = usage.Where(h => h.StatusPenggunaan == "Digunakan").Sum(h => h.JumlahTerpakai);
             var wasted   = usage.Where(h => h.StatusPenggunaan == "Dibuang").Sum(h => h.JumlahTerpakai);
             var total    = used + wasted;
@@ -128,7 +128,7 @@ public partial class MainWindow : Window
             ? $"Penyumbang {Math.Round(topWaste.Jumlah * 100.0 / wasted)}% bahan terbuang"
             : "Belum ada bahan terbuang";
 
-        UsageGrid.ItemsSource = usage.OrderByDescending(h => h.TanggalPenggunaan).Take(8).ToList();
+        UsageGrid.ItemsSource = usage;
         ActivityEmptyText.Visibility = usage.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         ProfileStockText.Text = remaining.ToString();
@@ -380,6 +380,74 @@ public partial class MainWindow : Window
         catch (Exception ex) { ShowError(ex); }
     }
 
+    private async void ViewArchive_Click(object sender, RoutedEventArgs e)
+    {
+        await RunActionAsync(sender, async () =>
+        {
+            var foods = await _repository.GetArchivedFoodsAsync(_user.UserID);
+            if (foods.Count == 0)
+            {
+                MessageBox.Show(this, "Belum ada bahan yang diarsipkan.", "Arsip Bahan");
+                return;
+            }
+            var dialog = new ArchivedFoodsDialog(foods) { Owner = this };
+            if (dialog.ShowDialog() == true && dialog.SelectedFood is { } food)
+            {
+                await _repository.RestoreFoodAsync(_user.UserID, food.FoodID);
+                await RefreshAsync();
+            }
+        });
+    }
+
+    private async void EditUsage_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not UsageHistory usage) return;
+        var dialog = new UsageDialog(usage) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        await RunActionAsync(sender, async () =>
+        {
+            await _repository.UpdateUsageAsync(_user.UserID, usage.HistoryID, dialog.Amount, dialog.Status);
+            await RefreshAsync();
+        });
+    }
+
+    private async void UndoUsage_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not UsageHistory usage ||
+            !ConfirmChange($"Hapus catatan {usage.NamaMakanan}? Jumlah pada catatan akan dikembalikan ke stok.", "Batalkan Penggunaan"))
+            return;
+        await RunActionAsync(sender, async () =>
+        {
+            await _repository.DeleteUsageAsync(_user.UserID, usage.HistoryID);
+            await RefreshAsync();
+        });
+    }
+
+    private async void DeleteRecipeHistory_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not RecipeHistory recipe ||
+            !ConfirmChange($"Hapus {recipe.NamaResep} dari riwayat?", "Hapus Riwayat Resep"))
+            return;
+        await RunActionAsync(sender, async () =>
+        {
+            await _repository.DeleteRecipeHistoryAsync(_user.UserID, recipe.RecipeID);
+            RecipeHistoryGrid.ItemsSource = await _repository.GetRecipeHistoryAsync(_user.UserID);
+        });
+    }
+
+    private bool ConfirmChange(string message, string title) =>
+        MessageBox.Show(this, message, title, MessageBoxButton.YesNo, MessageBoxImage.Question,
+            MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    private async Task RunActionAsync(object sender, Func<Task> action)
+    {
+        var control = (Control)sender;
+        control.IsEnabled = false;
+        try { await action(); }
+        catch (Exception ex) { ShowError(ex); }
+        finally { control.IsEnabled = true; }
+    }
+
     // ══════════════════════════════════════════════════════════════
     //  RECIPES
     // ══════════════════════════════════════════════════════════════
@@ -388,13 +456,38 @@ public partial class MainWindow : Window
     // MouseLeftButtonUp handler for the green "Cari resep" card in the Stok summary row
     private void GoRecipes_Click_Border(object sender, MouseButtonEventArgs e) => MainTabs.SelectedIndex = 2;
 
+    private void UpdateRecipeStock()
+    {
+        var stock = TheMealDBApiService.AvailableStock(_foods, DateTime.Today);
+        if (!_recipeStock.Select(RecipeStockKey).SequenceEqual(stock.Select(RecipeStockKey)))
+        {
+            _recipeStockVersion++;
+            RecipesList.ItemsSource = null;
+            RecipeMessage.Text = "Cari resep menggunakan stok terkini.";
+        }
+        _recipeStock = stock;
+        RecipeStockItems.ItemsSource = stock;
+        RecipeStockSummary.Text = stock.Length == 0
+            ? "Belum ada bahan yang bisa dipakai. Tambahkan bahan di tab Stok."
+            : $"{stock.Length} bahan aktif untuk rekomendasi resep";
+        RecipeSearchButton.IsEnabled = !_searchingRecipes && stock.Length > 0;
+    }
+
+    private static (int Id, string Name, int Amount, DateTime Expiry) RecipeStockKey(FoodItem food) =>
+        (food.FoodID, food.NamaMakanan, food.Jumlah, food.TanggalKedaluwarsa.Date);
+
     private async void LoadRecipes_Click(object sender, RoutedEventArgs e)
     {
+        if (_searchingRecipes || _recipeStock.Length == 0) return;
+        _searchingRecipes = true;
+        var version = _recipeStockVersion;
+        RecipeSearchButton.IsEnabled = false;
         RecipeMessage.Text = "Mencari resep…";
         RecipesList.ItemsSource = null;
         try
         {
-            var recipes = await _recipes.FetchRecipesAsync(_foods);
+            var recipes = await _recipes.FetchRecipesAsync(_recipeStock);
+            if (version != _recipeStockVersion) return;
             RecipesList.ItemsSource = recipes;
             RecipeMessage.Text = recipes.Count == 0
                 ? "Belum ada resep yang cocok dengan stokmu. Tambahkan bahan lain lalu coba lagi."
@@ -403,9 +496,15 @@ public partial class MainWindow : Window
                 RecipeMessage.Text += "\nDiterjemahkan otomatis (MyMemory): " +
                     string.Join(", ", _recipes.LastTranslations.Select(t => $"{t.Key} → {t.Value}"));
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            RecipeMessage.Text = "Gagal mengambil resep. Periksa koneksi internet dan coba lagi.";
+            if (version == _recipeStockVersion)
+                RecipeMessage.Text = "Gagal mengambil resep. Periksa koneksi internet dan coba lagi.";
+        }
+        finally
+        {
+            _searchingRecipes = false;
+            RecipeSearchButton.IsEnabled = _recipeStock.Length > 0;
         }
     }
 
@@ -462,7 +561,7 @@ public partial class MainWindow : Window
     private async void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_ready || e.Source != MainTabs) return;
-        if (MainTabs.SelectedIndex is 0 or 3) await RefreshAsync();
+        if (MainTabs.SelectedIndex is 0 or 2 or 3) await RefreshAsync();
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -474,6 +573,37 @@ public partial class MainWindow : Window
         Application.Current.MainWindow = login;
         login.Show();
         Close();
+    }
+
+    private async void EditProfile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ProfileDialog(_user) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        await RunActionAsync(sender, async () =>
+        {
+            _user = await _repository.UpdateProfileAsync(_user.UserID, dialog.ProfileName, dialog.Email,
+                dialog.CurrentPassword, dialog.NewPassword);
+            UpdateProfileDisplay();
+            HookSidebar(_user);
+        });
+    }
+
+    private async void DeleteAccount_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ProfileDialog(_user, delete: true) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        await RunActionAsync(sender, async () =>
+        {
+            await _repository.DeleteAccountAsync(_user.UserID, dialog.CurrentPassword);
+            Logout_Click(sender, e);
+        });
+    }
+
+    private void UpdateProfileDisplay()
+    {
+        ProfileName.Text = _user.Nama;
+        ProfileEmail.Text = _user.Email;
+        ProfileInitial.Text = string.IsNullOrWhiteSpace(_user.Nama) ? "?" : _user.Nama.Trim()[0].ToString().ToUpper();
     }
 
     // ══════════════════════════════════════════════════════════════

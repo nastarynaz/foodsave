@@ -1,0 +1,92 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:FoodSave.AvaloniaApp"
+        x:Class="FoodSave.AvaloniaApp.MainWindow"
+        Title="FoodSave" Width="1120" Height="740" MinWidth="860" MinHeight="580"
+        WindowStartupLocation="CenterScreen" Background="#F6F7F2">
+  <DockPanel Margin="22">
+    <Grid DockPanel.Dock="Top" Margin="0,0,0,18" ColumnDefinitions="*,Auto">
+      <StackPanel>
+        <TextBlock Text="FoodSave" FontSize="30" FontWeight="Bold" Foreground="#19775A"/>
+        <TextBlock Text="Simpan baik, gunakan tepat waktu." Foreground="#20352B"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="15" VerticalAlignment="Center">
+        <TextBlock x:Name="GreetingText" VerticalAlignment="Center"/>
+        <Button Content="Keluar" Click="Logout_Click" Background="#64736B" Foreground="White" Padding="14,9"/>
+      </StackPanel>
+    </Grid>
+    <TabControl x:Name="MainTabs" Background="White">
+      <TabItem Header="Dashboard">
+        <ScrollViewer>
+          <StackPanel Margin="22" Spacing="16">
+            <TextBlock Text="Ringkasan stok" FontSize="23" FontWeight="SemiBold"/>
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+              <Border Background="#E8F4ED" Padding="18" CornerRadius="8">
+                <StackPanel><TextBlock Text="Jenis bahan tersedia"/><TextBlock x:Name="StockCountText" FontSize="30" FontWeight="Bold"/></StackPanel>
+              </Border>
+              <Border Grid.Column="1" Background="#FFF2D8" Padding="18" CornerRadius="8">
+                <StackPanel><TextBlock Text="Segera kedaluwarsa"/><TextBlock x:Name="ExpiringCountText" FontSize="30" FontWeight="Bold"/></StackPanel>
+              </Border>
+              <Border Grid.Column="2" Background="#FCE9E6" Padding="18" CornerRadius="8">
+                <StackPanel><TextBlock Text="Sudah kedaluwarsa"/><TextBlock x:Name="ExpiredCountText" FontSize="30" FontWeight="Bold"/></StackPanel>
+              </Border>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Content="+ Tambah bahan" Click="AddFood_Click" Background="#19775A" Foreground="White" Padding="14,9"/>
+              <Button Content="Lihat stok" Click="GoStock_Click" Background="#19775A" Foreground="White" Padding="14,9"/>
+              <Button Content="Cari resep" Click="GoRecipes_Click" Background="#19775A" Foreground="White" Padding="14,9"/>
+            </StackPanel>
+            <TextBlock Text="Prioritas digunakan" FontSize="19" FontWeight="SemiBold"/>
+            <TextBlock x:Name="PriorityEmptyText" Text="Belum ada bahan yang perlu diprioritaskan."/>
+            <ListBox x:Name="PriorityList" MinHeight="170">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="2*,*,*" Margin="6" ColumnSpacing="16">
+                    <TextBlock Text="{Binding NamaMakanan}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Jumlah}"/>
+                    <TextBlock Grid.Column="2" Text="{Binding Status}"/>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="Stok">
+        <DockPanel Margin="18">
+          <StackPanel DockPanel.Dock="Top" Spacing="12">
+            <TextBlock Text="Bahan makanan" FontSize="23" FontWeight="SemiBold"/>
+            <WrapPanel Orientation="Horizontal">
+              <TextBox x:Name="SearchBox" Width="220" Watermark="Cari nama bahan" TextChanged="Filter_Changed" Margin="0,0,8,0"/>
+              <Button Content="+ Tambah" Click="AddFood_Click" Background="#19775A" Foreground="White" Padding="12,8" Margin="0,0,8,0"/>
+              <Button Content="Ubah terpilih" Click="EditFood_Click" Background="#19775A" Foreground="White" Padding="12,8"/>
+            </WrapPanel>
+            <TextBlock x:Name="StockMessageText" Text="Pilih bahan untuk mengubahnya."/>
+          </StackPanel>
+          <ListBox x:Name="FoodsList">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="2*,*,Auto,Auto" ColumnSpacing="20" Margin="8">
+                  <TextBlock Text="{Binding NamaMakanan}"/>
+                  <TextBlock Grid.Column="1" Text="{Binding Kategori}"/>
+                  <TextBlock Grid.Column="2" Text="{Binding Jumlah}"/>
+                  <TextBlock Grid.Column="3" Text="{Binding Status}"/>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Rekomendasi Resep">
+        <local:RecipePanel x:Name="RecipeWorkspace"/>
+      </TabItem>
+      <TabItem Header="Profil">
+        <StackPanel Margin="22" Spacing="10">
+          <TextBlock Text="Profil" FontSize="23" FontWeight="SemiBold"/>
+          <TextBlock x:Name="ProfileName" FontSize="18"/>
+          <TextBlock x:Name="ProfileEmail"/>
+        </StackPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

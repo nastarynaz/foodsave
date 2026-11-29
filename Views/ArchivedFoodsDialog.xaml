@@ -1,0 +1,33 @@
+<Window x:Class="FoodSave.Views.ArchivedFoodsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Arsip Bahan" Width="590" Height="400"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{StaticResource Brush.Surface}">
+    <DockPanel Margin="24">
+        <TextBlock DockPanel.Dock="Top" Text="Arsip Bahan"
+                   Style="{StaticResource Text.SectionTitle}" Margin="0,0,0,12"/>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Tutup" IsCancel="True" Style="{StaticResource Button.Outline}" Margin="0,0,8,0"/>
+            <Button Content="Pulihkan pilihan" Click="Restore_Click">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource Button.Primary}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedItem, ElementName=Foods}" Value="{x:Null}">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </StackPanel>
+        <DataGrid x:Name="Foods" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Bahan" Binding="{Binding NamaMakanan}" Width="*"/>
+                <DataGridTextColumn Header="Kategori" Binding="{Binding Kategori}" Width="130"/>
+                <DataGridTextColumn Header="Stok" Binding="{Binding Jumlah}" Width="70"/>
+                <DataGridTextColumn Header="Kedaluwarsa" Binding="{Binding TanggalKedaluwarsa, StringFormat=dd MMM yyyy}" Width="115"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

@@ -19,5 +19,6 @@
     <!-- appsettings.json berisi password lokal: ikut ke bin saat build, tapi TIDAK ikut ke folder publish -->
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" Condition="Exists('appsettings.json')" />
     <Compile Remove="FoodSave.Tests/**/*.cs" />
+    <Compile Remove="FoodSave.Avalonia/**/*.cs" />
   </ItemGroup>
 </Project>

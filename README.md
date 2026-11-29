@@ -63,6 +63,27 @@ Fitur yang menjadi target pengembangan awal FoodSave meliputi:
 
 FoodSave menggunakan **TheMealDB API** sebagai layanan web pihak ketiga untuk menyediakan rekomendasi resep sehingga bahan makanan yang tersedia dapat dimanfaatkan secara lebih optimal.
 
+## Mengelola data
+
+| Area | Aksi di FoodSave |
+| --- | --- |
+| Stok bahan | Tambah, cari, ubah, dan arsipkan bahan. Buka **Lihat arsip** untuk memulihkan bahan beserta stoknya. |
+| Riwayat penggunaan | Catat pemakaian atau pembuangan dari menu Stok. Di **Riwayat & Statistik**, gunakan **Koreksi** untuk menyesuaikan jumlah atau status, atau **Batalkan** untuk menghapus catatan dan mengembalikan unitnya ke stok. |
+| Profil | Buat akun dari layar masuk. Ubah nama, email, atau kata sandi di **Profil**. Penghapusan akun meminta kata sandi saat ini dan menghapus stok serta riwayat akun tersebut. |
+| Riwayat resep | Membuka detail resep mencatat akses. Hapus entri dari tab **Resep yang Dibuka**. Nama resep dan waktu akses berasal dari resep dan aktivitas yang tercatat. |
+
+Untuk demo resep, siapkan stok aktif **Telur**, **Bayam**, dan **Beras**. Buka **Rekomendasi Resep → Cari rekomendasi**, lalu buka salah satu hasil. FoodSave mengambil kandidat dan detail dari TheMealDB, membandingkan bahannya dengan stok, serta menyimpan akses resep di PostgreSQL. Bagian **Resep yang Dibuka** menampilkan hasil pencatatan itu. Koneksi internet diperlukan untuk mencari resep baru.
+
+## Pratinjau desktop di macOS
+
+Proyek Avalonia memakai .NET 8 dan menampilkan panel stok serta detail resep dari TheMealDB. Jalankan dari folder repository:
+
+```sh
+dotnet run --project FoodSave.Avalonia/FoodSave.Avalonia.csproj
+```
+
+Pratinjau ini menyimpan akun dan stok di berkas JSON lokal. Untuk build pengumpulan dengan PostgreSQL atau Supabase, jalankan proyek WPF di Windows.
+
 ## Menjalankan Aplikasi
 
 Konfigurasi Supabase dapat diisi di file `.env` pada folder utama `foodsave`. Untuk checkout baru, salin `.env.example` menjadi `.env`, kemudian isi connection string PostgreSQL dari konfigurasi Supabase. Jalankan perintah dari folder `foodsave` agar file terbaca. Environment variable `FOODSAVE_CONNECTION_STRING` yang sudah diatur tetap memiliki prioritas. File `.env` tidak ikut Git dan tidak disalin otomatis ke output build.

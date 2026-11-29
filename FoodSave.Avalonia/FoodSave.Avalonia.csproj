@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>FoodSave.AvaloniaApp</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.22" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.22" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.22" />
+    <Compile Include="../Models/*.cs" Link="Models/%(Filename)%(Extension)" />
+    <Compile Include="../Services/InventoryRules.cs" Link="Services/InventoryRules.cs" />
+    <Compile Include="../Services/PasswordService.cs" Link="Services/PasswordService.cs" />
+    <Compile Include="../Services/TheMealDBApiService.cs" Link="Services/TheMealDBApiService.cs" />
+    <Compile Include="../Services/TranslationService.cs" Link="Services/TranslationService.cs" />
+    <Compile Include="../Services/AppSettings.cs" Link="Services/AppSettings.cs" />
+    <Compile Include="../Services/EnvironmentFile.cs" Link="Services/EnvironmentFile.cs" />
+  </ItemGroup>
+</Project>

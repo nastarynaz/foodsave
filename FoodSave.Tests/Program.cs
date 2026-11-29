@@ -106,6 +106,24 @@ Check(NotificationService.BuildTitle(m10Reminders).All(c => c < 128), "M10: ntfy
 Check(TheMealDBApiService.Singular("Shallots") == "shallot" && TheMealDBApiService.Singular("Eggs") == "egg"
     && TheMealDBApiService.Singular("Tomatoes") == "tomato" && TheMealDBApiService.Singular("Rice") == "rice",
     "M10: pencocokan bahan tunggal/jamak");
+using (var meal = System.Text.Json.JsonDocument.Parse("""
+    {
+      "idMeal":"1","strMeal":"Contoh","strInstructions":"Masak.",
+      "strIngredient1":" Eggs ","strMeasure1":"4",
+      "strIngredient2":" ", "strMeasure2":"tidak digunakan",
+      "strIngredient3":"Olive Oil","strMeasure3":" 2 tbsp ",
+      "strIngredient4":"Spinach","strMeasure4":null
+    }
+    """))
+{
+    var parsed = TheMealDBApiService.ParseRecipe(meal.RootElement, ["Telur", "Bayam"]);
+    Check(parsed.IngredientDetails.SequenceEqual(new[]
+    {
+        new RecipeIngredient("Eggs", "4", true),
+        new RecipeIngredient("Olive Oil", "2 tbsp", false),
+        new RecipeIngredient("Spinach", "", true)
+    }), "TheMealDB: takaran tetap berpasangan dengan bahan dan stok");
+}
 var envFile = Path.GetTempFileName();
 try
 {
@@ -133,6 +151,7 @@ if (!string.IsNullOrWhiteSpace(testConnection))
     var suffix = Guid.NewGuid().ToString("N");
     var emailA = "test-a-" + suffix + "@example.test";
     var emailB = "test-b-" + suffix + "@example.test";
+    var updatedEmailB = "test-b-updated-" + suffix + "@example.test";
     try
     {
         var a = await repository.RegisterAsync("Pengguna A", emailA, "rahasia-123");
@@ -175,6 +194,35 @@ if (!string.IsNullOrWhiteSpace(testConnection))
         await repository.ArchiveFoodAsync(a.UserID, insufficientFood.FoodID);
         Check(await ThrowsAsync(() => repository.RecordUsageAsync(a.UserID, insufficientFood.FoodID, 1, "Digunakan")), "bahan arsip ditolak");
         Check((await repository.GetUsageAsync(a.UserID)).Any(h => h.FoodID == insufficientFood.FoodID), "pengarsipan mempertahankan riwayat");
+        Check((await repository.GetArchivedFoodsAsync(a.UserID)).Single().FoodID == insufficientFood.FoodID &&
+            (await repository.GetArchivedFoodsAsync(b.UserID)).Count == 0, "arsip hanya terlihat oleh pemilik");
+        Check(await ThrowsAsync(() => repository.RestoreFoodAsync(b.UserID, insufficientFood.FoodID)), "pulihkan lintas akun ditolak");
+        await repository.RestoreFoodAsync(a.UserID, insufficientFood.FoodID);
+        await CheckStateAsync(repository, a.UserID, insufficientFood.FoodID, 1, 1, "pulihkan bahan dengan stok dan riwayatnya");
+        Check((await repository.GetArchivedFoodsAsync(a.UserID)).Count == 0, "bahan yang dipulihkan keluar dari arsip");
+
+        Check(await ThrowsAsync(() => repository.UpdateUsageAsync(b.UserID, entry.HistoryID, 1, "Dibuang")), "koreksi riwayat lintas akun ditolak");
+        Check(await ThrowsAsync(() => repository.DeleteUsageAsync(b.UserID, entry.HistoryID)), "hapus riwayat penggunaan lintas akun ditolak");
+        Check(await ThrowsAsync(() => repository.UpdateUsageAsync(a.UserID, entry.HistoryID, 11, "Dibuang")), "koreksi yang melebihi stok ditolak");
+        await CheckStateAsync(repository, a.UserID, successFood.FoodID, 8, 1, "koreksi yang ditolak tidak mengubah stok atau riwayat");
+        await repository.UpdateUsageAsync(a.UserID, entry.HistoryID, 4, "Dibuang");
+        await CheckStateAsync(repository, a.UserID, successFood.FoodID, 6, 1, "koreksi stok mengurangi selisih dua unit");
+        var edited = (await repository.GetUsageAsync(a.UserID)).Single(h => h.HistoryID == entry.HistoryID);
+        Check(edited.JumlahTerpakai == 4 && edited.StatusPenggunaan == "Dibuang" &&
+            edited.TanggalPenggunaan == entry.TanggalPenggunaan, "koreksi mempertahankan waktu catatan");
+        await repository.UpdateUsageAsync(a.UserID, entry.HistoryID, 1, "Digunakan");
+        await CheckStateAsync(repository, a.UserID, successFood.FoodID, 9, 1, "koreksi yang mengurangi pemakaian mengembalikan selisih stok");
+        var undo = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ =>
+            ThrowsAsync(() => repository.DeleteUsageAsync(a.UserID, entry.HistoryID))));
+        Check(undo.Count(rejected => rejected) == 1, "pembatalan bersamaan hanya berhasil sekali");
+        await CheckStateAsync(repository, a.UserID, successFood.FoodID, 10, 0, "batalkan penggunaan mengembalikan stok dan menghapus catatan");
+
+        var recipe = new Recipe { ApiID = "52772", NamaResep = "Resep uji" };
+        await repository.RecordRecipeAccessAsync(a.UserID, recipe);
+        var recipeHistory = (await repository.GetRecipeHistoryAsync(a.UserID)).Single();
+        Check(await ThrowsAsync(() => repository.DeleteRecipeHistoryAsync(b.UserID, recipeHistory.RecipeID)), "hapus riwayat resep lintas akun ditolak");
+        await repository.DeleteRecipeHistoryAsync(a.UserID, recipeHistory.RecipeID);
+        Check((await repository.GetRecipeHistoryAsync(a.UserID)).Count == 0, "pemilik dapat menghapus riwayat resep");
 
         var concurrentFood = await AddFoodAsync(repository, a.UserID, "Permintaan bersamaan", 2);
         var attempts = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
@@ -184,14 +232,42 @@ if (!string.IsNullOrWhiteSpace(testConnection))
         }));
         Check(attempts.Count(success => success) == 1, "dua permintaan bersamaan: hanya satu berhasil");
         await CheckStateAsync(repository, a.UserID, concurrentFood.FoodID, 0, 1, "permintaan bersamaan: stok tidak negatif, satu riwayat");
+
+        Check(await ThrowsAsync(() => repository.UpdateProfileAsync(b.UserID, "Akun Uji", updatedEmailB, "salah", null)), "ubah profil menolak kata sandi lama yang salah");
+        var ignoredPassword = await repository.UpdateProfileAsync(b.UserID, "Nama Uji", emailB, "rahasia-123", null);
+        Check(ignoredPassword.Nama == "Nama Uji" && await repository.LoginAsync(emailB, "rahasia-123") is not null,
+            "ubah nama tanpa kata sandi baru mempertahankan login");
+        try
+        {
+            await repository.UpdateProfileAsync(b.UserID, "Nama Uji", emailA, "rahasia-123", null);
+            Check(false, "email duplikat ditolak");
+        }
+        catch (ArgumentException) { Check(true, "email duplikat ditolak"); }
+        var updated = await repository.UpdateProfileAsync(b.UserID, "Akun Uji", updatedEmailB, "rahasia-123", "rahasia-baru");
+        Check(updated.Email == updatedEmailB && (await repository.LoginAsync(updatedEmailB, "rahasia-baru"))?.UserID == b.UserID &&
+            await repository.LoginAsync(updatedEmailB, "rahasia-123") is null &&
+            await repository.LoginAsync(emailB, "rahasia-baru") is null, "ubah email dan kata sandi memperbarui login");
+        var deletedFood = await AddFoodAsync(repository, b.UserID, "Stok akun yang diuji", 2);
+        await repository.RecordUsageAsync(b.UserID, deletedFood.FoodID, 1, "Digunakan");
+        await repository.ArchiveFoodAsync(b.UserID, deletedFood.FoodID);
+        await repository.RecordRecipeAccessAsync(b.UserID, recipe);
+        Check(await ThrowsAsync(() => repository.DeleteAccountAsync(b.UserID, "salah")), "hapus akun menolak kata sandi salah");
+        Check((await repository.GetUsageAsync(b.UserID)).Count == 1, "hapus akun yang ditolak mempertahankan data");
+        await repository.DeleteAccountAsync(b.UserID, "rahasia-baru");
+        Check(await repository.LoginAsync(updatedEmailB, "rahasia-baru") is null &&
+            (await repository.GetArchivedFoodsAsync(b.UserID)).Count == 0 &&
+            (await repository.GetUsageAsync(b.UserID)).Count == 0 &&
+            (await repository.GetRecipeHistoryAsync(b.UserID)).Count == 0 &&
+            await repository.LoginAsync(emailA, "rahasia-123") is not null, "hapus akun menghapus data sendiri dan melindungi akun lain");
     }
     finally
     {
         await using var connection = new NpgsqlConnection(testConnection);
         await connection.OpenAsync();
-        await using var cleanup = new NpgsqlCommand("DELETE FROM usage_history WHERE food_id IN (SELECT food_id FROM food_items WHERE user_id IN (SELECT user_id FROM users WHERE email IN (@a,@b))); DELETE FROM users WHERE email IN (@a,@b)", connection);
+        await using var cleanup = new NpgsqlCommand("DELETE FROM usage_history WHERE food_id IN (SELECT food_id FROM food_items WHERE user_id IN (SELECT user_id FROM users WHERE email IN (@a,@b,@updated))); DELETE FROM users WHERE email IN (@a,@b,@updated)", connection);
         cleanup.Parameters.AddWithValue("a", emailA);
         cleanup.Parameters.AddWithValue("b", emailB);
+        cleanup.Parameters.AddWithValue("updated", updatedEmailB);
         await cleanup.ExecuteNonQueryAsync();
     }
 }

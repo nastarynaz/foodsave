@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FoodSave.AvaloniaApp.FoodEditorWindow"
+        Title="Bahan makanan" Width="430" Height="490" WindowStartupLocation="CenterOwner"
+        Background="#F6F7F2">
+  <StackPanel Margin="24" Spacing="8">
+    <TextBlock x:Name="Heading" Text="Tambah bahan" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,10"/>
+    <TextBlock Text="Nama bahan"/>
+    <TextBox x:Name="NameBox" Watermark="Contoh: Telur"/>
+    <TextBlock Text="Kategori"/>
+    <TextBox x:Name="CategoryBox" Watermark="Contoh: Protein"/>
+    <TextBlock Text="Jumlah"/>
+    <TextBox x:Name="QuantityBox" Text="1"/>
+    <TextBlock Text="Tanggal pembelian (YYYY-MM-DD)"/>
+    <TextBox x:Name="PurchaseBox"/>
+    <TextBlock Text="Tanggal kedaluwarsa (YYYY-MM-DD)"/>
+    <TextBox x:Name="ExpiryBox"/>
+    <TextBlock x:Name="ErrorText" Foreground="#B42318" TextWrapping="Wrap"/>
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Content="Batal" Click="Cancel_Click"/>
+      <Button Content="Simpan" Click="Save_Click" Background="#19775A" Foreground="White"/>
+    </StackPanel>
+  </StackPanel>
+</Window>
