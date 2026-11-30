@@ -63,7 +63,30 @@ Fitur yang menjadi target pengembangan awal FoodSave meliputi:
 
 FoodSave menggunakan **TheMealDB API** sebagai layanan web pihak ketiga untuk menyediakan rekomendasi resep sehingga bahan makanan yang tersedia dapat dimanfaatkan secara lebih optimal.
 
+## Mengelola data
+
+| Area | Aksi di FoodSave |
+| --- | --- |
+| Stok bahan | Tambah, cari, ubah, dan arsipkan bahan. Buka **Lihat arsip** untuk memulihkan bahan beserta stoknya. |
+| Riwayat penggunaan | Catat pemakaian atau pembuangan dari menu Stok. Di **Riwayat & Statistik**, gunakan **Koreksi** untuk menyesuaikan jumlah atau status, atau **Batalkan** untuk menghapus catatan dan mengembalikan unitnya ke stok. |
+| Profil | Buat akun dari layar masuk. Ubah nama, email, atau kata sandi di **Profil**. Penghapusan akun meminta kata sandi saat ini dan menghapus stok serta riwayat akun tersebut. |
+| Riwayat resep | Membuka detail resep mencatat akses. Hapus entri dari tab **Resep yang Dibuka**. Nama resep dan waktu akses berasal dari resep dan aktivitas yang tercatat. |
+
+Untuk demo resep, siapkan stok aktif **Telur**, **Bayam**, dan **Beras**. Buka **Rekomendasi Resep → Cari rekomendasi**, lalu buka salah satu hasil. FoodSave mengambil kandidat dan detail dari TheMealDB, membandingkan bahannya dengan stok, serta menyimpan akses resep di PostgreSQL. Bagian **Resep yang Dibuka** menampilkan hasil pencatatan itu. Koneksi internet diperlukan untuk mencari resep baru.
+
+## Pratinjau desktop di macOS
+
+Proyek Avalonia memakai .NET 8 dan menampilkan panel stok serta detail resep dari TheMealDB. Jalankan dari folder repository:
+
+```sh
+dotnet run --project FoodSave.Avalonia/FoodSave.Avalonia.csproj
+```
+
+Pratinjau ini menyimpan akun dan stok di berkas JSON lokal. Untuk build pengumpulan dengan PostgreSQL atau Supabase, jalankan proyek WPF di Windows.
+
 ## Menjalankan Aplikasi
+
+Konfigurasi Supabase dapat diisi di file `.env` pada folder utama `foodsave`. Untuk checkout baru, salin `.env.example` menjadi `.env`, kemudian isi connection string PostgreSQL dari konfigurasi Supabase. Jalankan perintah dari folder `foodsave` agar file terbaca. Environment variable `FOODSAVE_CONNECTION_STRING` yang sudah diatur tetap memiliki prioritas. File `.env` tidak ikut Git dan tidak disalin otomatis ke output build.
 
 Implementasi MVP tersedia sebagai proyek WPF di `FoodSave.csproj`. Siapkan **Windows**, **.NET 8 SDK**, dan **PostgreSQL**. Buat database kosong, lalu atur connection string melalui environment variable `FOODSAVE_CONNECTION_STRING`, misalnya:
 
@@ -97,6 +120,8 @@ Alur utama: daftar atau masuk → tambah bahan pada tab Stok → lihat prioritas
 Penerapan inheritance dan polymorphism pada fitur Pengingat Kedaluwarsa (`ExpiryReminder` dan `ExpiryReminderService.BuildReminders()`) serta penggunaan access modifier `public`, `private`, `protected`, dan `internal` dijelaskan di [docs/MODUL_9_WORKSHEET.md](docs/MODUL_9_WORKSHEET.md).
 
 ## Implementasi Modul 8
+
+Untuk menjalankan SQL melalui Supabase SQL Editor atau pgAdmin, ikuti [panduan SQL Editor](docs/SQL_EDITOR.md). Gunakan `Database/schema.sql` untuk menyiapkan tabel, lalu `Database/modul8_sql_editor.sql` untuk demonstrasi stok dan riwayat dengan rollback data demo.
 
 Laporan audit, penerapan encapsulation pada `FoodSaveRepository.RecordUsageAsync()`, transaksi PostgreSQL, hasil pengujian, dan checklist screenshot tersedia di [docs/MODUL_8_IMPLEMENTATION.md](docs/MODUL_8_IMPLEMENTATION.md).
 

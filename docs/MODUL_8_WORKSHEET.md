@@ -73,8 +73,8 @@ private readonly string _connectionString;
 
 public FoodSaveRepository()
 {
-    _connectionString = Environment.GetEnvironmentVariable("FOODSAVE_CONNECTION_STRING")
-        ?? throw new InvalidOperationException("Atur FOODSAVE_CONNECTION_STRING sebelum menjalankan FoodSave.");
+    _connectionString = AppSettings.ConnectionString
+        ?? throw new InvalidOperationException("Koneksi database belum diatur. Isi FOODSAVE_CONNECTION_STRING di .env atau ConnectionStrings:FoodSave di appsettings.json.");
 }
 ```
 
@@ -108,7 +108,7 @@ dotnet build FoodSave.csproj
 dotnet run --project FoodSave.Tests/FoodSave.Tests.csproj -- --require-database
 ```
 
-Data pengujian memakai akun sementara dan dibersihkan setelah tes. Hasil koneksi PostgreSQL lokal telah diuji; koneksi Supabase belum diuji karena konfigurasi belum tersedia. UI menggunakan WPF dan harus dijalankan pada Windows. Build target Windows dan tes service dapat dilakukan dari macOS, tetapi keberhasilan build tidak berarti UI WPF dapat berjalan native di macOS.
+Data pengujian memakai akun sementara dan dibersihkan setelah tes. Hasil koneksi PostgreSQL lokal telah diuji. Pada 30 November 2026, psql dengan verifikasi TLS membaca empat tabel Supabase. Transaksi uji menurunkan stok dari 10 menjadi 8, mencatat riwayat, dan menolak pemakaian berlebih. Baris uji di-rollback. Tes koneksi Npgsql dari macOS masih terhambat verifikasi sertifikat. UI menggunakan WPF dan harus dijalankan pada Windows. Build target Windows dan tes service dapat dilakukan dari macOS, tetapi keberhasilan build tidak berarti UI WPF dapat berjalan native di macOS.
 
 ## 4. Lampiran bukti yang perlu disertakan
 

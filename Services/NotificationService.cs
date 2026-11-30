@@ -13,6 +13,10 @@ public sealed class NotificationService
 {
     private const int MaxItems = 10;
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private readonly HttpClient _client;
+
+    public NotificationService() : this(Client) { }
+    internal NotificationService(HttpClient client) => _client = client;
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(AppSettings.NtfyTopic);
     public string? Topic => AppSettings.NtfyTopic;
@@ -32,7 +36,7 @@ public sealed class NotificationService
         request.Headers.Add("Tags", reminders.Any(r => r.DaysLeft < 0) ? "warning,apple" : "hourglass,apple");
         request.Headers.Add("Priority", reminders.Any(r => r.DaysLeft <= 0) ? "high" : "default");
 
-        using var response = await Client.SendAsync(request);
+        using var response = await _client.SendAsync(request);
         response.EnsureSuccessStatusCode();
         return Math.Min(reminders.Count, MaxItems);
     }

@@ -2,6 +2,7 @@ using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Collections.Concurrent;
 
 namespace FoodSave.Services;
 
@@ -17,7 +18,17 @@ public sealed class TranslationService
     private const int MaxChunkBytes = 450; // batas MyMemory 500 byte per permintaan
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(15) };
     private static readonly SemaphoreSlim CacheLock = new(1, 1);
-    private static Dictionary<string, string>? _cache;
+    private static ConcurrentDictionary<string, string>? _cache;
+    private readonly HttpClient _client;
+    private readonly bool _useCache;
+
+    public TranslationService() : this(Client, true) { }
+
+    internal TranslationService(HttpClient client, bool useCache = false)
+    {
+        _client = client;
+        _useCache = useCache;
+    }
 
     private static string CachePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FoodSave", "translation_cache.json");
@@ -46,18 +57,21 @@ public sealed class TranslationService
     {
         if (string.IsNullOrWhiteSpace(text)) return text;
         var key = $"{from}|{to}|{text.ToLowerInvariant()}";
-        var cache = await LoadCacheAsync();
-        if (cache.TryGetValue(key, out var cached)) return cached;
+        var cache = _useCache ? await LoadCacheAsync() : null;
+        if (cache != null && cache.TryGetValue(key, out var cached)) return cached;
 
         var url = $"{Endpoint}?q={Uri.EscapeDataString(text)}&langpair={from}|{to}";
         if (AppSettings.MyMemoryEmail is { } email) url += "&de=" + Uri.EscapeDataString(email);
         try
         {
-            var json = await Client.GetStringAsync(url);
+            var json = await _client.GetStringAsync(url);
             var translated = ParseTranslatedText(json);
             if (translated == null) return null;
-            cache[key] = translated;
-            await SaveCacheAsync(cache);
+            if (cache != null)
+            {
+                cache[key] = translated;
+                await SaveCacheAsync(cache);
+            }
             return translated;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
@@ -71,9 +85,12 @@ public sealed class TranslationService
     {
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object) return null;
         var status = root.TryGetProperty("responseStatus", out var s)
-            ? (s.ValueKind == JsonValueKind.Number ? s.GetInt32() : int.TryParse(s.GetString(), out var n) ? n : 0) : 0;
+            ? (s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out var number) ? number
+                : s.ValueKind == JsonValueKind.String && int.TryParse(s.GetString(), out var n) ? n : 0) : 0;
         if (status != 200 || !root.TryGetProperty("responseData", out var data)
+            || data.ValueKind != JsonValueKind.Object
             || !data.TryGetProperty("translatedText", out var t) || t.ValueKind != JsonValueKind.String) return null;
         var text = t.GetString()?.Trim().TrimEnd('.');
         if (string.IsNullOrWhiteSpace(text) || text.StartsWith("MYMEMORY WARNING", StringComparison.OrdinalIgnoreCase)) return null;
@@ -83,6 +100,7 @@ public sealed class TranslationService
     /// <summary>Memecah teks per kalimat agar setiap potongan maksimal maxBytes (UTF-8).</summary>
     public static List<string> SplitIntoChunks(string text, int maxBytes)
     {
+        if (maxBytes < 4) throw new ArgumentOutOfRangeException(nameof(maxBytes));
         var chunks = new List<string>();
         var current = new StringBuilder();
         var sentences = text.Replace("\r", " ").Replace("\n", " ")
@@ -117,6 +135,21 @@ public sealed class TranslationService
         var part = new StringBuilder();
         foreach (var word in sentence.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
+            if (Encoding.UTF8.GetByteCount(word) > maxBytes)
+            {
+                if (part.Length > 0) { yield return part.ToString(); part.Clear(); }
+                foreach (var rune in word.EnumerateRunes())
+                {
+                    if (Encoding.UTF8.GetByteCount(part.ToString()) + rune.Utf8SequenceLength > maxBytes)
+                    {
+                        yield return part.ToString();
+                        part.Clear();
+                    }
+                    part.Append(rune.ToString());
+                }
+                if (part.Length > 0) { yield return part.ToString(); part.Clear(); }
+                continue;
+            }
             if (part.Length > 0 && Encoding.UTF8.GetByteCount(part + " " + word) > maxBytes)
             {
                 yield return part.ToString();
@@ -127,7 +160,7 @@ public sealed class TranslationService
         if (part.Length > 0) yield return part.ToString();
     }
 
-    private static async Task<Dictionary<string, string>> LoadCacheAsync()
+    private static async Task<ConcurrentDictionary<string, string>> LoadCacheAsync()
     {
         if (_cache != null) return _cache;
         await CacheLock.WaitAsync();
@@ -137,16 +170,16 @@ public sealed class TranslationService
             try
             {
                 _cache = File.Exists(CachePath)
-                    ? JsonSerializer.Deserialize<Dictionary<string, string>>(await File.ReadAllTextAsync(CachePath)) ?? new()
+                    ? new(JsonSerializer.Deserialize<Dictionary<string, string>>(await File.ReadAllTextAsync(CachePath)) ?? new())
                     : new();
             }
-            catch (Exception ex) when (ex is IOException or JsonException) { _cache = new(); }
+            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { _cache = new(); }
             return _cache;
         }
         finally { CacheLock.Release(); }
     }
 
-    private static async Task SaveCacheAsync(Dictionary<string, string> cache)
+    private static async Task SaveCacheAsync(ConcurrentDictionary<string, string> cache)
     {
         await CacheLock.WaitAsync();
         try
@@ -154,7 +187,7 @@ public sealed class TranslationService
             Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
             await File.WriteAllTextAsync(CachePath, JsonSerializer.Serialize(cache));
         }
-        catch (IOException) { /* cache bersifat opsional */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* Cache bersifat opsional. */ }
         finally { CacheLock.Release(); }
     }
 }

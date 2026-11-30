@@ -19,12 +19,20 @@ public partial class RecipeDetailWindow : Window
 
         TitleText.Text = recipe.NamaResep;
         MatchedTitle.Text = $"{recipe.MatchedIngredients.Count} bahan cocok dengan stokmu";
-        MatchedText.Text = recipe.MatchedIngredients.Count == 0 ? "-" : string.Join(", ", recipe.MatchedIngredients);
+        MatchedText.Text = FormatIngredients(recipe, inStock: true);
         MissingTitle.Text = $"{recipe.MissingIngredients.Count} bahan tambahan";
-        MissingText.Text = recipe.MissingIngredients.Count == 0 ? "Tidak ada" : string.Join(", ", recipe.MissingIngredients);
+        MissingText.Text = FormatIngredients(recipe, inStock: false);
         InstructionsText.Text = recipe.Instructions;
         if (Uri.TryCreate(recipe.ImageURL, UriKind.Absolute, out var uri))
             RecipeImage.Source = new BitmapImage(uri);
+    }
+
+    private static string FormatIngredients(Recipe recipe, bool inStock)
+    {
+        var labels = recipe.IngredientDetails.Where(i => i.InStock == inStock).Select(i => i.Description).ToArray();
+        if (labels.Length == 0)
+            labels = (inStock ? recipe.MatchedIngredients : recipe.MissingIngredients).ToArray();
+        return labels.Length == 0 ? "Tidak ada" : string.Join(Environment.NewLine, labels);
     }
 
     private async void Translate_Click(object sender, RoutedEventArgs e)

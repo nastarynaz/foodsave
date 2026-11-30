@@ -11,10 +11,14 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Npgsql" Version="8.0.9" />
-    <None Update="Database/schema.sql" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="appsettings.example.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Database/schema.sql" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="Database/supabase-ca.crt" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="appsettings.example.json" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update=".env.example" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update=".env" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
     <!-- appsettings.json berisi password lokal: ikut ke bin saat build, tapi TIDAK ikut ke folder publish -->
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" Condition="Exists('appsettings.json')" />
     <Compile Remove="FoodSave.Tests/**/*.cs" />
+    <Compile Remove="FoodSave.Avalonia/**/*.cs" />
   </ItemGroup>
 </Project>

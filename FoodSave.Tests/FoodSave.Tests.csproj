@@ -24,6 +24,7 @@
     <Compile Include="../Services/NotificationService.cs" Link="NotificationService.cs" />
     <Compile Include="../Services/TheMealDBApiService.cs" Link="TheMealDBApiService.cs" />
     <Compile Include="../Services/ScheduledReminderService.cs" Link="ScheduledReminderService.cs" />
+    <Compile Include="../Services/EnvironmentFile.cs" Link="EnvironmentFile.cs" />
     <None Include="../Database/schema.sql" Link="Database/schema.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
