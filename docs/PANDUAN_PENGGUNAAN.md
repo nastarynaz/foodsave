@@ -70,6 +70,8 @@ psql -U postgres -c "CREATE DATABASE foodsave;"
 2. Tekan **+ (Subscribe to topic)**, lalu masukkan nama topik yang **sama persis** dengan `Ntfy:Topic` di `appsettings.json`. Biarkan server tetap `ntfy.sh`.
 3. Pengingat yang dikirim dari FoodSave akan muncul sebagai notifikasi.
 
+> **Pengingat otomatis.** FoodSave menjadwalkan notifikasi di server ntfy untuk setiap bahan, dikirim **H-2 pukul 08.00** (bisa diatur lewat `Ntfy:RemindDaysBefore` dan `Ntfy:RemindHour`). Notifikasi tetap terkirim walaupun FoodSave ditutup. Karena ntfy.sh hanya bisa menjadwalkan maksimal 3 hari ke depan, buka FoodSave minimal sekali tiap beberapa hari agar jadwal berikutnya tersinkron.
+
 ## 6. Menggunakan FoodSave
 
 1. **Daftar / Masuk.** Buka `FoodSave.exe`. Klik *Belum punya akun? Daftar*, isi nama, email, dan kata sandi (minimal 8 karakter), lalu **Daftar**. Berikutnya cukup **Masuk**.

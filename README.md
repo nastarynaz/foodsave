@@ -87,6 +87,7 @@ Alur utama: daftar atau masuk → tambah bahan pada tab Stok → lihat prioritas
 ## Implementasi Modul 10 (Minimum Viable Product)
 
 - **Layanan web tambahan:** **MyMemory** menerjemahkan nama bahan berbahasa Indonesia sebelum mencari resep di TheMealDB, sekaligus menerjemahkan langkah resep ke bahasa Indonesia (`Services/TranslationService.cs`). **ntfy** mengirim pengingat kedaluwarsa ke HP (`Services/NotificationService.cs`, tombol *Kirim pengingat ke HP* di Dashboard).
+- **Pengingat otomatis terjadwal:** FoodSave menjadwalkan notifikasi di server ntfy untuk setiap bahan, dikirim **H-2 pukul 08.00** (bisa diatur lewat `Ntfy:RemindDaysBefore` dan `Ntfy:RemindHour`, `Services/ScheduledReminderService.cs`). Notifikasi tetap terkirim walaupun FoodSave ditutup. Karena ntfy.sh hanya bisa menjadwalkan maksimal 3 hari ke depan, buka FoodSave minimal sekali tiap beberapa hari agar jadwal berikutnya tersinkron.
 - **Konfigurasi sederhana:** pengaturan dibaca dari `appsettings.json` di samping `FoodSave.exe` (`Services/AppSettings.cs`). Contohnya ada di `appsettings.example.json`. Environment variable lama tetap berlaku.
 - **Pengemasan:** `dotnet publish FoodSave.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/FoodSave` menghasilkan satu `FoodSave.exe` yang tidak membutuhkan .NET terpasang.
 - **Panduan instalasi, konfigurasi basis data, dan penggunaan:** [docs/PANDUAN_PENGGUNAAN.md](docs/PANDUAN_PENGGUNAAN.md).
